@@ -1,1 +1,10 @@
 .DS_Store
+PROJECT_PLAN.md
+AGENTS.md
+PROGRESS.md
+docs/ARCHITECTURE.md
+
+.env
+.venv/
+__pycache__/
+.pytest_cache/
