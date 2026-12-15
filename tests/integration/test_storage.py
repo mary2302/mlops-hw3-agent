@@ -43,7 +43,7 @@ def collection(method: str, name: str, body: dict | None = None) -> dict:
 @contextmanager
 def storage_stack():
     try:
-        compose("up", "-d", "--wait")
+        compose("up", "-d", "--wait", "postgres", "qdrant")
         yield
     finally:
         compose("down")
@@ -57,7 +57,7 @@ def test_persistence_after_recreate():
         sql(f"CREATE TABLE {name} AS SELECT '{marker}' AS value")
         collection("PUT", name, {"vectors": {"size": 3, "distance": "Cosine"}})
 
-        compose("up", "-d", "--force-recreate", "--wait")
+        compose("up", "-d", "--force-recreate", "--wait", "postgres", "qdrant")
         assert sql(f"SELECT value FROM {name}") == marker
         assert collection("GET", name)["config"]["params"]["vectors"]["size"] == 3
         sql(f"DROP TABLE {name}")

@@ -1,21 +1,29 @@
-.PHONY: env up health down
+.PHONY: env up migrate seed health down test test-storage
 
-env: .env
+env:
+	python3 tools/prepare_env.py
 
-.env:
-	@umask 077 && python3 -c 'from pathlib import Path; import secrets; template = Path(".env.example").read_text(); open(".env", "x").write(template.replace("POSTGRES_PASSWORD=", "POSTGRES_PASSWORD=" + secrets.token_hex(32)))'
+migrate: env
+	docker compose build migrate
+	docker compose up -d --wait postgres
+	docker compose run --rm --no-deps migrate
 
-up: env
+up: migrate
 	docker compose up -d --wait
+
+seed:
+	docker compose exec -T domain python -m nimbus.seed < data/service_state.json
 
 health:
 	docker compose ps
-	docker compose exec -T postgres sh -ec 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "SELECT 1"'
-	docker compose exec -T qdrant bash -ec 'exec 3<>/dev/tcp/127.0.0.1/6333; printf "GET /readyz HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; read -r protocol status rest <&3; echo "Qdrant HTTP $$status"; test "$$status" = 200'
+	@docker compose exec -T domain python -c "from urllib.request import urlopen; print(urlopen('http://localhost:8000/health', timeout=3).read().decode())"
+	@docker compose exec -T agent python -c "from urllib.request import urlopen; print(urlopen('http://localhost:8000/health', timeout=3).read().decode())"
+
+test: env
+	TEST_API=1 TEST_STORAGE=1 uv run --locked python -m pytest -q tests
 
 down:
 	docker compose down
 
-.PHONY: test-storage
 test-storage: env
 	TEST_STORAGE=1 uv run --locked pytest -q tests/integration/test_storage.py

@@ -1,0 +1,3 @@
+domain_url: http://domain:8000
+qdrant_url: http://qdrant:6333
+health_timeout_seconds: 2

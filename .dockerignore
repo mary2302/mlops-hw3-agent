@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!alembic.ini
+!migrations/
+!conf/
+!nimbus/
+**/__pycache__/

@@ -1,4 +1,58 @@
+x-app: &app
+  image: ${COMPOSE_PROJECT_NAME}-api:local
+  pull_policy: never
+
+x-health: &health
+  test: ["CMD", "python", "-c", "from urllib.request import urlopen; print(urlopen('http://localhost:8000/health', timeout=3).read().decode())"]
+  interval: 5s
+  timeout: 4s
+  retries: 10
+
 services:
+  migrate:
+    <<: *app
+    profiles: [tools]
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Run make env}
+      POSTGRES_USER: ${POSTGRES_USER:?Run make env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run make env}
+      DOMAIN_DB_PASSWORD: ${DOMAIN_DB_PASSWORD:?Run make env}
+      AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD:?Run make env}
+
+  domain:
+    <<: *app
+    command: ["uvicorn", "nimbus.api.domain:app", "--host", "0.0.0.0"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Run make env}
+      POSTGRES_USER: nimbus_domain
+      NIMBUS_TOKEN_alice: ${ALICE_TOKEN:?Run make env}
+      NIMBUS_TOKEN_anton: ${ANTON_TOKEN:?Run make env}
+      NIMBUS_TOKEN_olga: ${OLGA_TOKEN:?Run make env}
+      NIMBUS_TOKEN_boris: ${BORIS_TOKEN:?Run make env}
+      POSTGRES_PASSWORD: ${DOMAIN_DB_PASSWORD:?Run make env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *health
+
+  agent:
+    <<: *app
+    command: ["uvicorn", "nimbus.api.agent:app", "--host", "0.0.0.0"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Run make env}
+      POSTGRES_USER: nimbus_agent
+      POSTGRES_PASSWORD: ${AGENT_DB_PASSWORD:?Run make env}
+    depends_on:
+      domain:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${AGENT_PORT:-8000}:8000"
+    healthcheck: *health
+
   postgres:
     image: postgres:17.6-bookworm
     environment:
