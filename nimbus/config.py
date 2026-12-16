@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from typing import Literal
 
 from hydra import compose, initialize_config_dir
 from omegaconf import OmegaConf
@@ -17,6 +18,16 @@ class EmbeddingSettings(BaseModel):
     timeout_seconds: PositiveFloat
 
 
+class LLMSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    model: str = Field(min_length=1)
+    temperature: float = Field(ge=0, le=2)
+    reasoning_effort: Literal["low", "medium", "high"]
+    max_completion_tokens: PositiveInt
+    timeout_seconds: PositiveFloat
+
+
 class RetrievalSettings(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -26,12 +37,25 @@ class RetrievalSettings(BaseModel):
     timeout_seconds: PositiveFloat
 
 
+class AgentSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, str_min_length=1)
+
+    max_steps: PositiveInt
+    max_identical_calls: PositiveInt
+    timeout_seconds: PositiveFloat
+    planning_prompt: str
+    answer_prompt: str
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     embeddings: EmbeddingSettings
+    llm: LLMSettings
+    agent: AgentSettings
     retrieval: RetrievalSettings
     domain_url: AnyHttpUrl
+    domain_timeout_seconds: PositiveFloat
     qdrant_url: AnyHttpUrl
     knowledge_collection: str = Field(pattern=r"^knowledge(?:_[a-z0-9_]+)?$")
     health_timeout_seconds: PositiveFloat

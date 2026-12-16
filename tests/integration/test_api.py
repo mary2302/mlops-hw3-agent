@@ -1,5 +1,6 @@
 """Exercise the Compose startup path without touching the main stack."""
 
+import asyncio
 import json
 import os
 import secrets
@@ -8,10 +9,15 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Barrier
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import httpx
 import pytest
+from pydantic import AnyHttpUrl, SecretStr
+
+from nimbus.agent.tools import TicketDraft, ToolError, ToolRegistry
+from nimbus.config import load_settings
 
 pytestmark = pytest.mark.skipif(os.getenv("TEST_API") != "1", reason="requires Docker")
 TOKENS = {user: secrets.token_hex(32) for user in ("alice", "anton", "olga", "boris")}
@@ -20,6 +26,7 @@ ENV = dict(
     COMPOSE_PROJECT_NAME="nimbusdesk-check",
     COMPOSE_FILE=os.pathsep.join(["docker-compose.yml", "tests/integration/compose.test.yml"]),
     AGENT_PORT="0",
+    GROQ_API_KEY="",
     DOMAIN_WRITE_TOKEN=secrets.token_hex(32),
 )
 ENV.update({f"{user.upper()}_TOKEN": token for user, token in TOKENS.items()})
@@ -171,6 +178,42 @@ def test_only_owner_can_read_ticket(domain):
         denied = domain.get(f"/tickets/{ticket}", headers=headers(user))
         assert denied.status_code == 404
         assert denied.json() == missing.json() == {"detail": "Ticket not found"}
+
+
+def test_registry_against_domain(domain):
+    settings = load_settings().model_copy(update={"domain_url": AnyHttpUrl(str(domain.base_url))})
+
+    async def exercise():
+        async with httpx.AsyncClient(trust_env=False) as client:
+            def registry(token):
+                return ToolRegistry(settings, client, AsyncMock(), SecretStr(token))
+
+            alice = registry(TOKENS["alice"])
+            boris = registry(TOKENS["boris"])
+            olga = registry(TOKENS["olga"])
+            account = await alice.execute("get_account", {})
+            assert account.data.plan == "Team"
+            assert "tenant_id" not in account.message("1").content
+            for user, region, status in ((alice, "eu", "degraded"), (boris, "us", "operational")):
+                result = await user.execute("get_service_status", {"service_id": "upload"})
+                assert (result.data.region, result.data.status) == (region, status)
+            ticket = await alice.execute("get_ticket", {"ticket_id": "T100"})
+            assert ticket.data.ticket_id == "T100"
+            assert "user_id" not in ticket.message("2").content
+            for user, key in ((alice, "T101"), (alice, "T200"), (olga, "T101"), (alice, "missing")):
+                denied = await user.execute("get_ticket", {"ticket_id": key})
+                assert denied.data == ToolError(error="not_found")
+                assert "PRIVATE-BOREALIS" not in denied.message("3").content
+            invalid = await registry("unknown").execute("get_account", {})
+            assert invalid.data == ToolError(error="unauthorized")
+            draft = {"service_id": "auth", "priority": "P1", "subject": "Login", "description": "Down"}
+            assert (await alice.execute("create_ticket", draft)).data == ToolError(error="invalid_priority")
+            assert isinstance((await boris.execute("create_ticket", draft)).data, TicketDraft)
+            assert (await alice.execute("create_ticket", {**draft, "service_id": "unknown"})).data == ToolError(error="not_found")
+
+    before = sql("SELECT count(*) FROM domain.tickets")
+    asyncio.run(exercise())
+    assert sql("SELECT count(*) FROM domain.tickets") == before
 
 
 @pytest.mark.parametrize(

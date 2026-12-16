@@ -1,9 +1,12 @@
 defaults:
   - embeddings: bge_m3
+  - llm: groq
+  - agent: baseline
   - retrieval: dense
   - _self_
 
 domain_url: http://domain:8000
+domain_timeout_seconds: 5
 qdrant_url: http://qdrant:6333
 knowledge_collection: knowledge
 health_timeout_seconds: 2

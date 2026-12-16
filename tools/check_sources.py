@@ -38,6 +38,7 @@ def check() -> dict:
         context, trace = prepare_context(hits, settings.retrieval.context_min_score)
         rows.append({
             "case": case, "question": question, "expected_retrieval": expected,
+            "planning_result": context.planning_result(),
             "decisions": [d.model_dump() for d in trace],
             "allowed_citations": [source.citation for source in context.untrusted_documents],
             "fallback": None if context.untrusted_documents else check_rule_answer(context, None).text,

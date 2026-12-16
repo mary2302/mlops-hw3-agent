@@ -42,6 +42,11 @@ class InvalidPriority(Exception):
     pass
 
 
+def check_priority(priority: str, status: str) -> None:
+    if priority == "P1" and status != "outage":
+        raise InvalidPriority
+
+
 async def create_ticket(
     db: AsyncSession, user_id: str, account: AccountData, key: str, payload: TicketCreate
 ) -> tuple[str, bool]:
@@ -57,8 +62,7 @@ async def create_ticket(
         service = await db.get(ServiceStatus, (payload.service_id, account.region))
         if service is None:
             raise InvalidService
-        if payload.priority == "P1" and service.status != "outage":
-            raise InvalidPriority
+        check_priority(payload.priority, service.status)
 
         statement = (
             insert(Ticket)

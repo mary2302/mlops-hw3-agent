@@ -44,6 +44,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Run make env}
       POSTGRES_USER: nimbus_agent
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       OLLAMA_BASE_URL: ${AGENT_OLLAMA_URL:-http://host.docker.internal:11434}
       DOMAIN_WRITE_TOKEN: ${DOMAIN_WRITE_TOKEN:?Run make env}
       POSTGRES_PASSWORD: ${AGENT_DB_PASSWORD:?Run make env}
