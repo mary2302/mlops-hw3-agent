@@ -22,6 +22,10 @@ def create_app(service: Literal["agent", "domain"]) -> FastAPI:
     async def lifespan(app: FastAPI):
         if service == "domain":
             app.state.tokens = load_tokens(os.environ)
+            secret = os.environ["DOMAIN_WRITE_TOKEN"]
+            if not secret or not secret.isascii() or secret in app.state.tokens:
+                raise ValueError("Invalid or reused domain write token")
+            app.state.write_token = secret
         engine = create_async_engine(database_url(), pool_pre_ping=True)
         app.state.engine = engine
         try:

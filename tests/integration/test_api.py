@@ -4,7 +4,10 @@ import json
 import os
 import secrets
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from threading import Barrier
 from uuid import uuid4
 
 import httpx
@@ -17,6 +20,7 @@ ENV = dict(
     COMPOSE_PROJECT_NAME="nimbusdesk-check",
     COMPOSE_FILE=os.pathsep.join(["docker-compose.yml", "tests/integration/compose.test.yml"]),
     AGENT_PORT="0",
+    DOMAIN_WRITE_TOKEN=secrets.token_hex(32),
 )
 ENV.update({f"{user.upper()}_TOKEN": token for user, token in TOKENS.items()})
 
@@ -59,7 +63,8 @@ def test_repeated_seed():
     subprocess.run(["make", "seed"], env=ENV, check=True)
     for table in ("accounts", "identities", "service_statuses", "tickets"):
         rows = json.loads(sql(f"SELECT json_agg(t) FROM domain.{table} t"))
-        assert all(record in rows for record in snapshot[table])
+        for record in snapshot[table]:
+            assert any(record.items() <= row.items() for row in rows)
 
     marker = f"probe_{uuid4().hex}"
     sql(f"""
@@ -180,3 +185,196 @@ def test_unknown_or_malformed_service(domain):
     auth = headers("alice")
     assert domain.get("/services/missing/status", headers=auth).status_code == 404
     assert domain.get("/services/invalid%20id/status", headers=auth).status_code == 422
+
+
+TICKET = {
+    "service_id": "search",
+    "subject": "Search issue",
+    "description": "A file is missing from search results.",
+    "priority": "P2",
+}
+
+
+@pytest.fixture
+def operation_key():
+    key = f"test-{uuid4().hex}"
+    try:
+        yield key
+    finally:
+        sql(f"DELETE FROM domain.tickets WHERE idempotency_key='{key}'")
+
+
+def write_headers(key, user="alice"):
+    return {
+        **headers(user),
+        "X-Agent-Token": ENV["DOMAIN_WRITE_TOKEN"],
+        "Idempotency-Key": key,
+    }
+
+
+def stored_ids(key):
+    return sql(f"SELECT ticket_id FROM domain.tickets WHERE idempotency_key='{key}'").splitlines()
+
+
+def test_ticket_permissions_and_validation(domain, operation_key):
+    auth = write_headers(operation_key)
+    for missing, code in (("Authorization", 401), ("X-Agent-Token", 403), ("Idempotency-Key", 422)):
+        incomplete = {k: v for k, v in auth.items() if k != missing}
+        assert domain.post("/tickets", headers=incomplete, json=TICKET).status_code == code
+    wrong = {**auth, "X-Agent-Token": TOKENS["alice"]}
+    assert domain.post("/tickets", headers=wrong, json=TICKET).status_code == 403
+    for change, code in (
+        ({"user_id": "boris"}, 422),
+        ({"tenant_id": "borealis"}, 422),
+        ({"service_id": "missing"}, 404),
+        ({"service_id": "auth", "priority": "P1"}, 422),
+    ):
+        result = domain.post("/tickets", headers=auth, json={**TICKET, **change})
+        assert result.status_code == code
+    assert stored_ids(operation_key) == []
+
+
+def test_ticket_replay_and_conflict(domain, operation_key):
+    auth = write_headers(operation_key)
+    first = domain.post("/tickets", headers=auth, json=TICKET)
+    assert first.status_code == 201
+    ticket_id = first.json()["ticket_id"]
+    assert first.json() == {"ticket_id": ticket_id}
+    subprocess.run(["make", "seed"], env=ENV, check=True)
+    replay = domain.post("/tickets", headers=auth, json=dict(reversed(TICKET.items())))
+    assert replay.status_code == 200
+    assert replay.json() == first.json()
+    conflict = domain.post("/tickets", headers=auth, json={**TICKET, "subject": "Changed"})
+    assert conflict.status_code == 409
+    assert stored_ids(operation_key) == [ticket_id]
+    saved = domain.get(f"/tickets/{ticket_id}", headers=headers("alice")).json()
+    assert saved == {**TICKET, "ticket_id": ticket_id, "user_id": "alice",
+                     "tenant_id": "aurora", "status": "open"}
+    assert domain.get(f"/tickets/{ticket_id}", headers=headers("anton")).status_code == 404
+
+    # The same key belongs to a separate operation for another owner.
+    other = domain.post(
+        "/tickets", headers=write_headers(operation_key, "boris"),
+        json={**TICKET, "service_id": "auth", "priority": "P1"},
+    )
+    assert other.status_code == 201
+    assert other.json()["ticket_id"] != ticket_id
+    assert len(stored_ids(operation_key)) == 2
+
+
+def test_concurrent_ticket_writes(domain, operation_key):
+    barrier = Barrier(4, timeout=5)
+
+    def submit(_):
+        barrier.wait()
+        return domain.post("/tickets", headers=write_headers(operation_key), json=TICKET)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(submit, range(4)))
+    assert sorted(r.status_code for r in responses) == [200, 200, 200, 201]
+    assert len({r.json()["ticket_id"] for r in responses}) == 1
+    assert stored_ids(operation_key) == [responses[0].json()["ticket_id"]]
+
+
+def test_lost_write_response(domain, operation_key):
+    """Drop the first response on the wire after the real API has committed."""
+    auth = write_headers(operation_key)
+
+    class DropResponse(BaseHTTPRequestHandler):
+        def do_POST(self):
+            payload = self.rfile.read(int(self.headers["Content-Length"]))
+            forwarded = {name: self.headers[name] for name in (*auth, "Content-Type")}
+            self.server.upstream = domain.post(self.path, headers=forwarded, content=payload)
+            self.close_connection = True  # No status line or body reaches the client.
+
+    with HTTPServer(("127.0.0.1", 0), DropResponse) as proxy, ThreadPoolExecutor(1) as pool:
+        proxy.timeout = 5
+        pending = pool.submit(proxy.handle_request)
+        with pytest.raises(httpx.RemoteProtocolError):
+            domain.post(f"http://127.0.0.1:{proxy.server_port}/tickets", headers=auth, json=TICKET)
+        pending.result(timeout=10)
+        assert proxy.upstream.status_code == 201
+        ticket_id = proxy.upstream.json()["ticket_id"]
+
+    assert stored_ids(operation_key) == [ticket_id]
+    retry = domain.post("/tickets", headers=auth, json=TICKET)
+    assert retry.status_code == 200
+    assert retry.json() == {"ticket_id": ticket_id}
+    assert stored_ids(operation_key) == [ticket_id]
+
+
+def test_knowledge_snapshot():
+    fixture = Path("tests/integration/index_fixture.py").read_text()
+    url = f"http://{compose('port', 'qdrant', '6333')}/collections/knowledge"
+    first = {
+        "document_id": "rule", "version": 1, "title": "Limits", "text": "512 MiB\n\nPer file",
+        "scope": "public", "tenant_id": None, "status": "current", "source_kind": "manual",
+    }
+    second = {**first, "version": 2, "text": "1024 MiB"}
+    restricted = {**first, "document_id": "private", "scope": "operator", "tenant_id": "org"}
+
+    def run(*docs, digest="a" * 64, error=None):
+        result = subprocess.run(
+            ["docker", "compose", "exec", "-T", "agent", "python", "-c", fixture, digest],
+            env=ENV, input="\n".join(map(json.dumps, docs)), text=True, capture_output=True,
+        )
+        if error:
+            assert result.returncode != 0 and error in result.stderr, result.stderr
+        else:
+            assert result.returncode == 0, result.stderr
+
+    def search():
+        response = httpx.post(
+            f"{url}/points/query", json={"query": [1, 0], "limit": 20, "with_payload": True},
+            trust_env=False,
+        )
+        response.raise_for_status()
+        return {p["id"]: p["payload"] for p in response.json()["result"]["points"]}
+
+    def retrieve():
+        output = subprocess.check_output(
+            ["docker", "compose", "exec", "-T", "agent", "python", "-c", fixture,
+             "a" * 64, "--jsonl"], env=ENV, input="Limits\n", text=True,
+        )
+        return sorted(hit["payload"]["text"] for hit in json.loads(output))
+
+    def checked_answer(draft):
+        output = subprocess.check_output(
+            ["docker", "compose", "exec", "-T", "agent", "python", "-c", fixture,
+             "a" * 64, "--draft", draft], env=ENV, input="Limits\n", text=True,
+        )
+        return json.loads(output)["answer"]
+
+    active = "SELECT document_id, active_version FROM agent.knowledge_versions ORDER BY 1"
+    other = {**first, "document_id": "other", "version": 2, "text": "D"}
+    run(first, other, restricted)
+    original = search()
+    assert sorted(p["text"] for p in original.values()) == ["512 MiB", "D", "Per file"]
+    assert sql(active) == "other|2\nrule|1"
+    run(first, other, restricted)
+    assert search() == original
+    run(second, digest="b" * 64, error="Incompatible model")
+    assert search() == original
+    run({**second, "text": "1024 MiB\n\nbad-vector"}, error="400 Bad Request")
+    assert sql(active) == "other|2\nrule|1"
+    assert original.keys() < search().keys()
+    # The unpublished rule v2 must not use the version of the other document.
+    assert retrieve() == ["512 MiB", "D", "Per file"]
+    assert checked_answer("Limit 512 MiB [rule v1]")["status"] == "valid_citations"
+
+    run({**first, "status": "obsolete"}, second, restricted)
+    assert sql(active) == "rule|2"
+    assert retrieve() == ["1024 MiB"]
+    assert checked_answer("Limit 512 MiB [rule v1]")["status"] == "invalid_citations"
+    assert checked_answer("Limit 1024 MiB [rule v2]")["status"] == "valid_citations"
+    updated = search()
+    assert len(updated) == 1 and updated.keys().isdisjoint(original)
+    assert next(iter(updated.values())) == {
+        "document_id": "rule", "version": 2, "chunk_id": 0, "title": "Limits", "text": "1024 MiB",
+        "scope": "public", "status": "current", "source_kind": "manual",
+        "index": "nimbusdesk/knowledge", "model_digest": "a" * 64,
+    }
+    run(restricted)
+    assert sql(active) == ""
+    assert search() == {}
+    assert retrieve() == []

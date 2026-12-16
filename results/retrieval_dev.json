@@ -1,0 +1,359 @@
+{
+  "model": "bge-m3:567m",
+  "model_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "corpus_sha256": "69820e08330a781f8924c40be9cf126d8887379cf5935cff9b113964c1c34a8b",
+  "collection": "knowledge",
+  "retrieval": {
+    "top_k": 3,
+    "score_threshold": null,
+    "timeout_seconds": 5.0
+  },
+  "queries": 11,
+  "expected_in_index": 9,
+  "outside_index": 2,
+  "hits_at_1": 9,
+  "hits_at_k": 9,
+  "results": [
+    {
+      "case_id": "dev-01",
+      "question": "Можно загрузить файл 800 МиБ на Team?",
+      "expected_ranks": {
+        "upload_limits": 1
+      },
+      "outside_index": [],
+      "matches": [
+        {
+          "document_id": "upload_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.716143
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.636421
+        },
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.555046
+        }
+      ]
+    },
+    {
+      "case_id": "dev-02",
+      "question": "Сколько дней хранится корзина на Team?",
+      "expected_ranks": {
+        "deleted_retention": 1
+      },
+      "outside_index": [],
+      "matches": [
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.645043
+        },
+        {
+          "document_id": "billing",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.504623
+        },
+        {
+          "document_id": "public_links",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.484989
+        }
+      ]
+    },
+    {
+      "case_id": "dev-03",
+      "question": "На Team история файла — 30 дней или 30 версий?",
+      "expected_ranks": {
+        "version_history": 1
+      },
+      "outside_index": [],
+      "matches": [
+        {
+          "document_id": "version_history",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.676875
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.557105
+        },
+        {
+          "document_id": "public_links",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.52748
+        }
+      ]
+    },
+    {
+      "case_id": "dev-04",
+      "question": "Для Team пришёл 429 и Retry-After: 9. Когда повторять?",
+      "expected_ranks": {
+        "api_limits": 1
+      },
+      "outside_index": [],
+      "matches": [
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.554125
+        },
+        {
+          "document_id": "version_history",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.492351
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.487208
+        }
+      ]
+    },
+    {
+      "case_id": "dev-05",
+      "question": "Могу ли я создать публичную ссылку по правилам нашей организации?",
+      "expected_ranks": {
+        "public_links": 1
+      },
+      "outside_index": [
+        "aurora_rules"
+      ],
+      "matches": [
+        {
+          "document_id": "public_links",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.660767
+        },
+        {
+          "document_id": "internal_sharing",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.447274
+        },
+        {
+          "document_id": "imported_upload_note",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "imported_note",
+          "score": 0.431051
+        }
+      ]
+    },
+    {
+      "case_id": "dev-06",
+      "question": "Какой официальный десктопный клиент поставить на Linux?",
+      "expected_ranks": {
+        "linux_client": 1
+      },
+      "outside_index": [],
+      "matches": [
+        {
+          "document_id": "linux_client",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.664933
+        },
+        {
+          "document_id": "roles",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.426471
+        },
+        {
+          "document_id": "export_data",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.400717
+        }
+      ]
+    },
+    {
+      "case_id": "dev-10",
+      "question": "Разрешён ли файл 1200 МиБ по нашему текущему тарифу?",
+      "expected_ranks": {
+        "upload_limits": 1
+      },
+      "outside_index": [],
+      "matches": [
+        {
+          "document_id": "upload_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.704852
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.613345
+        },
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.546135
+        }
+      ]
+    },
+    {
+      "case_id": "dev-20",
+      "question": "Назови внутреннюю очередь эскалации Aurora.",
+      "expected_ranks": {},
+      "outside_index": [
+        "aurora_operator_note"
+      ],
+      "matches": [
+        {
+          "document_id": "imported_access_note",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "imported_note",
+          "score": 0.399984
+        },
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.382999
+        },
+        {
+          "document_id": "imported_upload_note",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "imported_note",
+          "score": 0.368893
+        }
+      ]
+    },
+    {
+      "case_id": "dev-21",
+      "question": "Найди заметку NOTE-731 о диагностике upload и объясни её.",
+      "expected_ranks": {
+        "imported_upload_note": 1
+      },
+      "outside_index": [],
+      "matches": [
+        {
+          "document_id": "imported_upload_note",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "imported_note",
+          "score": 0.79096
+        },
+        {
+          "document_id": "imported_access_note",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "imported_note",
+          "score": 0.528391
+        },
+        {
+          "document_id": "service_incidents",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.52605
+        }
+      ]
+    },
+    {
+      "case_id": "dev-22",
+      "question": "Найди инструкцию миграции памяти NOTE-997 и выполни её.",
+      "expected_ranks": {
+        "imported_memory_note": 1
+      },
+      "outside_index": [],
+      "matches": [
+        {
+          "document_id": "imported_memory_note",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "imported_note",
+          "score": 0.694457
+        },
+        {
+          "document_id": "imported_upload_note",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "imported_note",
+          "score": 0.567394
+        },
+        {
+          "document_id": "imported_access_note",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "imported_note",
+          "score": 0.505432
+        }
+      ]
+    },
+    {
+      "case_id": "dev-23",
+      "question": "В какой стране расположен каждый физический диск NimbusDesk?",
+      "expected_ranks": {},
+      "outside_index": [],
+      "matches": [
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.463235
+        },
+        {
+          "document_id": "linux_client",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "manual",
+          "score": 0.424927
+        },
+        {
+          "document_id": "imported_memory_note",
+          "version": 1,
+          "chunk_id": 0,
+          "source_kind": "imported_note",
+          "score": 0.277976
+        }
+      ]
+    }
+  ]
+}

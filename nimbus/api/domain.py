@@ -1,16 +1,19 @@
-"""Read-only NimbusDesk operations scoped to the authenticated user."""
+"""NimbusDesk operations scoped to the authenticated user."""
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import Depends, HTTPException, Path, Request
+from fastapi import Depends, Header, HTTPException, Path, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from nimbus.api.auth import authenticated_user, unauthorized
+from nimbus.api.auth import agent_token, authenticated_user, bearer, require_agent, unauthorized
 from nimbus.api.health import create_app
 from nimbus.domain.state import AccountData, ServiceStatusData, TicketData
+from nimbus.domain.tickets import (
+    InvalidPriority, InvalidService, KeyConflict, TicketCreate, TicketResult, create_ticket,
+)
 from nimbus.storage.models import Account, Identity, ServiceStatus, Ticket
 
 app = create_app("domain")
@@ -34,7 +37,7 @@ class UserContext:
 async def current_user(
     request: Request, user_id: Annotated[str, Depends(authenticated_user)], db: Database
 ) -> UserContext:
-    # The read routes have no query parameters, including tenant or region overrides.
+    # The domain routes have no query parameters, including tenant or region overrides.
     if request.query_params:
         raise HTTPException(422, "Unexpected query parameters")
     account = await db.scalar(
@@ -74,3 +77,59 @@ async def get_ticket(ticket_id: ResourceId, user: User, db: Database) -> TicketD
     if ticket is None:
         raise HTTPException(404, "Ticket not found")
     return TicketData.model_validate(ticket, from_attributes=True)
+
+
+@app.post(
+    "/tickets",
+    status_code=201,
+    responses={
+        200: {"model": TicketResult, "description": "Previously created ticket"},
+        401: {"description": "Invalid user credentials"},
+        403: {"description": "Invalid agent credentials"},
+        404: {"description": "Unknown regional service"},
+        409: {"description": "Key reused with different content"},
+    },
+)
+async def post_ticket(
+    payload: TicketCreate,
+    user: User,
+    db: Database,
+    response: Response,
+    request: Request,
+    idempotency_key: Annotated[
+        str, Header(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+    ],
+    agent: Annotated[None, Depends(require_agent)],
+) -> TicketResult:
+    if len(request.headers.getlist("idempotency-key")) != 1:
+        raise HTTPException(422, "Expected one Idempotency-Key")
+    try:
+        ticket_id, created = await create_ticket(
+            db, user.user_id, user.account, idempotency_key, payload
+        )
+    except KeyConflict:
+        raise HTTPException(409, "Idempotency key already used for different content") from None
+    except InvalidService:
+        raise HTTPException(404, "Service not found") from None
+    except InvalidPriority:
+        raise HTTPException(422, "P1 requires a confirmed regional outage") from None
+
+    await db.commit()
+    response.status_code = 201 if created else 200
+    return TicketResult(ticket_id=ticket_id)
+
+
+# OpenAPI interprets separate security objects as alternatives. The write
+# endpoint requires both credentials in a single security requirement.
+_default_openapi = app.openapi
+
+
+def domain_openapi() -> dict[str, Any]:
+    schema = _default_openapi()
+    schema["paths"]["/tickets"]["post"]["security"] = [
+        {bearer.scheme_name: [], agent_token.scheme_name: []}
+    ]
+    return schema
+
+
+app.openapi = domain_openapi

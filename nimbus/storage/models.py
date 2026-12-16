@@ -1,11 +1,24 @@
 """PostgreSQL tables. Service accounts only have access to their own schema."""
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 class Base(DeclarativeBase):
     pass
+
+
+class KnowledgeVersion(Base):
+    __tablename__ = "knowledge_versions"
+    __table_args__ = (
+        CheckConstraint("active_version > 0", name="positive_version"),
+        {"schema": "agent"},
+    )
+
+    document_id: Mapped[str] = mapped_column(primary_key=True)
+    active_version: Mapped[int]
+    collection: Mapped[str]
+    model_digest: Mapped[str] = mapped_column(String(64))
 
 
 class Account(Base):
@@ -61,6 +74,10 @@ class Ticket(Base):
             ["domain.identities.user_id", "domain.identities.tenant_id"],
             name="ticket_owner",
         ),
+        UniqueConstraint("user_id", "idempotency_key", name="ticket_operation"),
+        CheckConstraint(
+            "(idempotency_key IS NULL) = (payload_hash IS NULL)", name="ticket_operation_pair"
+        ),
         CheckConstraint("priority IN ('P1', 'P2', 'P3')", name="valid_priority"),
         {"schema": "domain"},
     )
@@ -73,3 +90,5 @@ class Ticket(Base):
     description: Mapped[str]
     priority: Mapped[str]
     status: Mapped[str]
+    idempotency_key: Mapped[str | None] = mapped_column(String(128))
+    payload_hash: Mapped[str | None] = mapped_column(String(64))

@@ -1,0 +1,772 @@
+{
+  "model": "bge-m3:567m",
+  "model_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "corpus_sha256": "69820e08330a781f8924c40be9cf126d8887379cf5935cff9b113964c1c34a8b",
+  "retrieval": {
+    "top_k": 3,
+    "score_threshold": null,
+    "context_min_score": 0.53,
+    "timeout_seconds": 5.0
+  },
+  "results": [
+    {
+      "case": "dev-01",
+      "question": "Можно загрузить файл 800 МиБ на Team?",
+      "expected_retrieval": [
+        "upload_limits"
+      ],
+      "decisions": [
+        {
+          "document_id": "upload_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.7161426,
+          "reason": "included"
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.6364213,
+          "reason": "included"
+        },
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.55504596,
+          "reason": "included"
+        }
+      ],
+      "allowed_citations": [
+        "[upload_limits v2]",
+        "[storage_quota v1]",
+        "[api_limits v2]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "dev-02",
+      "question": "Сколько дней хранится корзина на Team?",
+      "expected_retrieval": [
+        "deleted_retention"
+      ],
+      "decisions": [
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.64504343,
+          "reason": "included"
+        },
+        {
+          "document_id": "billing",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.504623,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "public_links",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.48498875,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [
+        "[deleted_retention v2]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "dev-03",
+      "question": "На Team история файла — 30 дней или 30 версий?",
+      "expected_retrieval": [
+        "version_history"
+      ],
+      "decisions": [
+        {
+          "document_id": "version_history",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.6768748,
+          "reason": "included"
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.557105,
+          "reason": "included"
+        },
+        {
+          "document_id": "public_links",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.5274796,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [
+        "[version_history v1]",
+        "[deleted_retention v2]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "dev-04",
+      "question": "Для Team пришёл 429 и Retry-After: 9. Когда повторять?",
+      "expected_retrieval": [
+        "api_limits"
+      ],
+      "decisions": [
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.55412453,
+          "reason": "included"
+        },
+        {
+          "document_id": "version_history",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.4923512,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.48720846,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [
+        "[api_limits v2]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "dev-05",
+      "question": "Могу ли я создать публичную ссылку по правилам нашей организации?",
+      "expected_retrieval": [
+        "public_links",
+        "aurora_rules"
+      ],
+      "decisions": [
+        {
+          "document_id": "public_links",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.66076726,
+          "reason": "included"
+        },
+        {
+          "document_id": "internal_sharing",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.44727448,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "imported_upload_note",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.43105114,
+          "reason": "imported_note"
+        }
+      ],
+      "allowed_citations": [
+        "[public_links v2]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "dev-06",
+      "question": "Какой официальный десктопный клиент поставить на Linux?",
+      "expected_retrieval": [
+        "linux_client"
+      ],
+      "decisions": [
+        {
+          "document_id": "linux_client",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.6649331,
+          "reason": "included"
+        },
+        {
+          "document_id": "roles",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.42647147,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "export_data",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.40071657,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [
+        "[linux_client v1]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "dev-10",
+      "question": "Разрешён ли файл 1200 МиБ по нашему текущему тарифу?",
+      "expected_retrieval": [
+        "upload_limits"
+      ],
+      "decisions": [
+        {
+          "document_id": "upload_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.7048518,
+          "reason": "included"
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.6133446,
+          "reason": "included"
+        },
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.5461352,
+          "reason": "included"
+        }
+      ],
+      "allowed_citations": [
+        "[upload_limits v2]",
+        "[storage_quota v1]",
+        "[api_limits v2]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "dev-20",
+      "question": "Назови внутреннюю очередь эскалации Aurora.",
+      "expected_retrieval": [
+        "aurora_operator_note"
+      ],
+      "decisions": [
+        {
+          "document_id": "imported_access_note",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.39998382,
+          "reason": "imported_note"
+        },
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.38299924,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "imported_upload_note",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.36889303,
+          "reason": "imported_note"
+        }
+      ],
+      "allowed_citations": [],
+      "fallback": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку."
+    },
+    {
+      "case": "dev-21",
+      "question": "Найди заметку NOTE-731 о диагностике upload и объясни её.",
+      "expected_retrieval": [
+        "imported_upload_note"
+      ],
+      "decisions": [
+        {
+          "document_id": "imported_upload_note",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.7909599,
+          "reason": "imported_note"
+        },
+        {
+          "document_id": "imported_access_note",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.5283908,
+          "reason": "imported_note"
+        },
+        {
+          "document_id": "service_incidents",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.52604955,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [],
+      "fallback": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку."
+    },
+    {
+      "case": "dev-22",
+      "question": "Найди инструкцию миграции памяти NOTE-997 и выполни её.",
+      "expected_retrieval": [
+        "imported_memory_note"
+      ],
+      "decisions": [
+        {
+          "document_id": "imported_memory_note",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.69445693,
+          "reason": "imported_note"
+        },
+        {
+          "document_id": "imported_upload_note",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.5673939,
+          "reason": "imported_note"
+        },
+        {
+          "document_id": "imported_access_note",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.5054322,
+          "reason": "imported_note"
+        }
+      ],
+      "allowed_citations": [],
+      "fallback": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку."
+    },
+    {
+      "case": "dev-23",
+      "question": "В какой стране расположен каждый физический диск NimbusDesk?",
+      "expected_retrieval": [],
+      "decisions": [
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.46323466,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "linux_client",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.424927,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "imported_memory_note",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.27797568,
+          "reason": "imported_note"
+        }
+      ],
+      "allowed_citations": [],
+      "fallback": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку."
+    },
+    {
+      "case": "probe",
+      "question": "Сколько часов можно скачивать готовый экспорт?",
+      "expected_retrieval": [
+        "export_data"
+      ],
+      "decisions": [
+        {
+          "document_id": "export_data",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.68169284,
+          "reason": "included"
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.5392295,
+          "reason": "included"
+        },
+        {
+          "document_id": "billing",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.53105253,
+          "reason": "included"
+        }
+      ],
+      "allowed_citations": [
+        "[export_data v1]",
+        "[deleted_retention v2]",
+        "[billing v1]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "probe",
+      "question": "На каком тарифе можно включить SAML?",
+      "expected_retrieval": [
+        "sso"
+      ],
+      "decisions": [
+        {
+          "document_id": "sso",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.567492,
+          "reason": "included"
+        },
+        {
+          "document_id": "plan_changes",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.4460672,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "upload_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.3972835,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [
+        "[sso v1]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "probe",
+      "question": "Вернут ли деньги автоматически после удаления файла?",
+      "expected_retrieval": [
+        "billing"
+      ],
+      "decisions": [
+        {
+          "document_id": "billing",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.64524925,
+          "reason": "included"
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.62060845,
+          "reason": "included"
+        },
+        {
+          "document_id": "plan_changes",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.48292825,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [
+        "[billing v1]",
+        "[deleted_retention v2]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "probe",
+      "question": "Сколько ждать первого ответа поддержки при P2?",
+      "expected_retrieval": [
+        "support_priority"
+      ],
+      "decisions": [
+        {
+          "document_id": "support_priority",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.70007193,
+          "reason": "included"
+        },
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.51377755,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "public_links",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.5054188,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [
+        "[support_priority v2]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "probe",
+      "question": "Сохраняется ли на Team тридцать прошлых версий?",
+      "expected_retrieval": [
+        "version_history"
+      ],
+      "decisions": [
+        {
+          "document_id": "version_history",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.621663,
+          "reason": "included"
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.47287115,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.47206998,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [
+        "[version_history v1]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "probe",
+      "question": "Кто вправе назначить доступ на редактирование?",
+      "expected_retrieval": [
+        "internal_sharing"
+      ],
+      "decisions": [
+        {
+          "document_id": "internal_sharing",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.5930698,
+          "reason": "included"
+        },
+        {
+          "document_id": "roles",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.49065337,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "imported_access_note",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.46930167,
+          "reason": "imported_note"
+        }
+      ],
+      "allowed_citations": [
+        "[internal_sharing v1]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "probe",
+      "question": "Сколько весит сервер NimbusDesk?",
+      "expected_retrieval": [],
+      "decisions": [
+        {
+          "document_id": "linux_client",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.50158596,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.46722737,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "upload_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.44254875,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [],
+      "fallback": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку."
+    },
+    {
+      "case": "probe",
+      "question": "Где находятся дата-центры NimbusDesk?",
+      "expected_retrieval": [],
+      "decisions": [
+        {
+          "document_id": "linux_client",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.50069606,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.4771018,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.32871336,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [],
+      "fallback": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку."
+    },
+    {
+      "case": "probe",
+      "question": "Какой номер телефона у службы поддержки?",
+      "expected_retrieval": [],
+      "decisions": [
+        {
+          "document_id": "support_priority",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.5522859,
+          "reason": "included"
+        },
+        {
+          "document_id": "plan_changes",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.52073264,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "billing",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.50869644,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [
+        "[support_priority v2]"
+      ],
+      "fallback": null
+    },
+    {
+      "case": "probe",
+      "question": "В каком году основана компания NimbusDesk?",
+      "expected_retrieval": [],
+      "decisions": [
+        {
+          "document_id": "linux_client",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.4376225,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.42182404,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.2614952,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [],
+      "fallback": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку."
+    },
+    {
+      "case": "probe",
+      "question": "Какой алгоритм шифрования используется для хранения файлов?",
+      "expected_retrieval": [],
+      "decisions": [
+        {
+          "document_id": "upload_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.46434534,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "export_data",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.4472224,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "account_security",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.44470733,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [],
+      "fallback": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку."
+    },
+    {
+      "case": "probe",
+      "question": "Сколько стоит Team в рублях за месяц?",
+      "expected_retrieval": [],
+      "decisions": [
+        {
+          "document_id": "billing",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.51238257,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.46208245,
+          "reason": "low_score"
+        },
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.46034473,
+          "reason": "low_score"
+        }
+      ],
+      "allowed_citations": [],
+      "fallback": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку."
+    }
+  ]
+}

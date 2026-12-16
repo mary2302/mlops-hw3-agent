@@ -1,4 +1,4 @@
-.PHONY: env up migrate seed health down test test-storage
+.PHONY: env up migrate seed index search context health down test test-storage
 
 env:
 	python3 tools/prepare_env.py
@@ -13,6 +13,15 @@ up: migrate
 
 seed:
 	docker compose exec -T domain python -m nimbus.seed < data/service_state.json
+
+index:
+	docker compose exec -T agent python -m nimbus.agent.index < data/knowledge.jsonl
+
+search:
+	@docker compose exec -T agent python -m nimbus.agent.retrieval
+
+context:
+	@docker compose exec -T agent python -m nimbus.agent.sources
 
 health:
 	docker compose ps

@@ -1,10 +1,11 @@
 """Resolve opaque training credentials without trusting client identity fields."""
 
 from collections.abc import Mapping
+from secrets import compare_digest
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 
 TOKEN_PREFIX = "NIMBUS_TOKEN_"
 bearer = HTTPBearer(auto_error=False)
@@ -41,3 +42,18 @@ async def authenticated_user(
     if user_id is None:
         raise unauthorized()
     return user_id
+
+
+agent_token = APIKeyHeader(name="X-Agent-Token", auto_error=False)
+
+
+async def require_agent(
+    request: Request, supplied: Annotated[str | None, Depends(agent_token)]
+) -> None:
+    if (
+        not supplied
+        or len(request.headers.getlist("x-agent-token")) != 1
+        or not supplied.isascii()
+        or not compare_digest(supplied, request.app.state.write_token)
+    ):
+        raise HTTPException(403, "Agent credentials required")
