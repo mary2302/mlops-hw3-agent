@@ -7,7 +7,8 @@ import pytest
 from langchain_core.messages import AIMessage
 from pydantic import SecretStr
 
-from nimbus.agent.engine import AgentContext, AgentResult, stream_agent
+from nimbus.agent.engine import AgentContext, AgentResult, TextDelta, ToolStarted, stream_agent
+from nimbus.agent.llm import TransientModelError
 from nimbus.agent.model_demo import ScriptedModel
 from nimbus.agent.retrieval import SearchHit
 from nimbus.agent.sources import NO_EVIDENCE
@@ -51,7 +52,7 @@ class SpyModel(ScriptedModel):
 def run():
     settings = load_settings()
 
-    def invoke(model, *, response=None, **limits):
+    def invoke(model, *, response=None, live=False, **limits):
         requests = []
 
         def handler(request):
@@ -63,7 +64,7 @@ def run():
             async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
                 registry = ToolRegistry(settings, client, AsyncMock(), SecretStr("private-token"))
                 ctx = AgentContext(model, registry, settings.agent.model_copy(update=limits))
-                return [event async for event in stream_agent("Question", ctx)]
+                return [event async for event in stream_agent("Question", ctx, live=live)]
 
         return asyncio.run(collect()), requests
 
@@ -201,3 +202,48 @@ def test_external_cancellation_propagates():
             assert stopped.is_set()
 
     asyncio.run(cancel())
+
+
+def test_live_citations_and_tool_events(run):
+    model = SpyModel(SEARCH, READY, chunks=["Note ", "[exa", "mple v3]"])
+    with patch("nimbus.agent.tools.search_knowledge", return_value=[HIT]):
+        events, _ = run(model, live=True)
+    assert events[0] == ToolStarted("search_knowledge", "s")
+    assert events[1].call_id == "s"
+    assert events[2:4] == [TextDelta("Note "), TextDelta("[example v3]")]
+    assert events[-1] == AgentResult("completed", "Note [example v3]")
+
+
+@pytest.mark.parametrize("chunks,reason", [
+    (["Note ", "[exa", "mple v2]"], "unknown_source"),
+    (["Note ", "[exa"], "malformed"),
+    (["Note ", "continued"], "missing"),
+])
+def test_live_rejects_invalid_sources(chunks, reason, run):
+    with patch("nimbus.agent.tools.search_knowledge", return_value=[HIT]):
+        events, _ = run(SpyModel(SEARCH, READY, chunks=chunks), live=True)
+    assert all("[" not in e.text for e in events if isinstance(e, TextDelta))
+    assert events[-1].status == "invalid_citations"
+    assert events[-1].citation_error == reason
+
+
+def test_live_never_emits_abstention_marker(run):
+    events, _ = run(SpyModel(READY, chunks=["  НЕТ_", "ДАННЫХ", " "]), live=True)
+    assert events == [AgentResult("insufficient_evidence", NO_EVIDENCE)]
+
+
+def test_retry_budget_is_shared_between_planner_and_tools(run):
+    class FlakyPlan(SpyModel):
+        async def decide(self, messages, tools):
+            if not self.plans:
+                self.plans.append(messages)
+                raise TransientModelError("Temporary model failure")
+            return await super().decide(messages, tools)
+
+    request = call("get_service_status", "u", service_id="upload")
+    for model, calls in ((SpyModel(request), 2), (FlakyPlan(request), 1)):
+        events, requests = run(model, response=httpx.Response(503, text="internal"),
+                               max_retries=1, retry_delay_seconds=0.001)
+        assert len(requests) == calls
+        assert events[-1].status == "tool_error"
+        assert "internal" not in repr(events)

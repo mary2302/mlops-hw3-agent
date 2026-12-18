@@ -1,0 +1,22 @@
+# Loaded only by the evaluation client. No persistent data from other stacks.
+services:
+  postgres:
+    volumes: !override
+      - type: tmpfs
+        target: /var/lib/postgresql/data
+  qdrant:
+    volumes: !override
+      - type: tmpfs
+        target: /qdrant/storage
+  agent:
+    volumes:
+      - ./evaluation:/app/evaluation:ro
+    environment:
+      EVALUATION_FAULT: ${EVALUATION_FAULT:-}
+    command: ["uvicorn", "evaluation.instrument:agent", "--host", "0.0.0.0"]
+  domain:
+    volumes:
+      - ./evaluation:/app/evaluation:ro
+    environment:
+      EVALUATION_FAULT: ${EVALUATION_FAULT:-}
+    command: ["uvicorn", "evaluation.instrument:domain", "--host", "0.0.0.0"]

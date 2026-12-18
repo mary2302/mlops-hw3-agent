@@ -1,0 +1,19 @@
+{
+  "checks": {
+    "ticket_id": "Tb1184ccaacd4461d81cf18fe20302176",
+    "rows_before_retry": 1,
+    "rows_after_retry": 1,
+    "first_http_status": 502,
+    "retry_http_status": 200
+  },
+  "metrics": {
+    "confirmation": {
+      "requests": 2,
+      "errors": 1,
+      "error_rate": 0.5,
+      "samples_with_text": 0,
+      "median_first_text_ms": null,
+      "median_duration_ms": 24.616
+    }
+  }
+}

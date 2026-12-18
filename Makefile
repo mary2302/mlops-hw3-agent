@@ -1,4 +1,4 @@
-.PHONY: env up migrate seed index search context demo-model demo-tools ask health down test test-storage
+.PHONY: env up migrate seed index search context demo-model demo-tools ask ask-stream history remember recall forget find-memory reindex-memory health down test test-storage
 
 env:
 	python3 tools/prepare_env.py
@@ -30,9 +30,11 @@ demo-tools:
 	@docker compose exec -T domain sh -ec 'printf "%s" "$$NIMBUS_TOKEN_alice"' | \
 	  docker compose exec -T agent python -m nimbus.agent.tool_demo
 
-ask:
-	@{ docker compose exec -T domain sh -ec 'printf "%s\n" "$$NIMBUS_TOKEN_alice"' && cat; } | \
-	  docker compose exec -T agent python -m nimbus.agent.cli
+ask ask-stream history remember recall forget find-memory:
+	@docker compose exec -T -e DIALOG_ID -e MEMORY_KEY agent python -m nimbus.agent.cli $@
+
+reindex-memory:
+	@docker compose exec -T agent python -m nimbus.agent.memory
 
 health:
 	docker compose ps

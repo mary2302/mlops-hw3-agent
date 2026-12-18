@@ -1,11 +1,101 @@
 """PostgreSQL tables. Service accounts only have access to their own schema."""
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, String, UniqueConstraint
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import (
+    CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint, text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 class Base(DeclarativeBase):
     pass
+
+
+class Dialog(Base):
+    __tablename__ = "dialogs"
+    __table_args__ = {"schema": "agent"}
+
+    user_id: Mapped[str] = mapped_column(primary_key=True)
+    dialog_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+
+
+class ChatRequest(Base):
+    __tablename__ = "requests"
+    __table_args__ = (
+        ForeignKeyConstraint(["user_id", "dialog_id"], ["agent.dialogs.user_id", "agent.dialogs.dialog_id"]),
+        CheckConstraint("status IN ('running','completed','failed','cancelled','timed_out')",
+                        name="request_status"),
+        Index("one_running_request", "user_id", "dialog_id", unique=True,
+              postgresql_where=text("status = 'running'")),
+        Index("dialog_history", "user_id", "dialog_id", "started_at"),
+        {"schema": "agent"},
+    )
+
+    request_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[str]
+    dialog_id: Mapped[str] = mapped_column(String(128))
+    status: Mapped[str]
+    outcome: Mapped[str | None]
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    __table_args__ = (
+        CheckConstraint("role IN ('user','assistant')", name="message_role"),
+        {"schema": "agent"},
+    )
+
+    request_id: Mapped[UUID] = mapped_column(ForeignKey("agent.requests.request_id"), primary_key=True)
+    role: Mapped[str] = mapped_column(primary_key=True)
+    text: Mapped[str]
+
+
+class MemoryFact(Base):
+    __tablename__ = "memory_facts"
+    __table_args__ = (
+        UniqueConstraint("user_id", "key", name="memory_owner_key"),
+        CheckConstraint("version > 0", name="memory_version"),
+        CheckConstraint("(value IS NULL) = (deleted_at IS NOT NULL)", name="memory_deleted"),
+        {"schema": "agent"},
+    )
+
+    memory_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[str]
+    key: Mapped[str] = mapped_column(String(128))
+    value: Mapped[str | None]
+    version: Mapped[int]
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Proposal(Base):
+    __tablename__ = "proposals"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'superseded', 'confirmed', 'completed')",
+            name="proposal_status",
+        ),
+        CheckConstraint(
+            "(status = 'completed') = (ticket_id IS NOT NULL)", name="proposal_result"
+        ),
+        Index("one_pending_proposal", "user_id", "dialog_id", unique=True,
+              postgresql_where=text("status = 'pending'")),
+        {"schema": "agent"},
+    )
+
+    proposal_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[str]
+    dialog_id: Mapped[str] = mapped_column(String(128))
+    payload: Mapped[dict] = mapped_column(JSONB)
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str]
+    ticket_id: Mapped[str | None]
 
 
 class KnowledgeVersion(Base):

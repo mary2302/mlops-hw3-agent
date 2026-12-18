@@ -27,7 +27,8 @@ class TicketCreate(BaseModel):
 
 
 class TicketResult(BaseModel):
-    ticket_id: str
+    model_config = ConfigDict(extra="forbid")
+    ticket_id: str = Field(pattern=r"^[a-zA-Z0-9_-]+$", max_length=128)
 
 
 class KeyConflict(Exception):

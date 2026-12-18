@@ -2,6 +2,13 @@ x-app: &app
   image: ${COMPOSE_PROJECT_NAME}-api:local
   pull_policy: never
 
+x-credentials: &credentials
+  DOMAIN_WRITE_TOKEN: ${DOMAIN_WRITE_TOKEN:?Run make env}
+  NIMBUS_TOKEN_alice: ${ALICE_TOKEN:?Run make env}
+  NIMBUS_TOKEN_anton: ${ANTON_TOKEN:?Run make env}
+  NIMBUS_TOKEN_olga: ${OLGA_TOKEN:?Run make env}
+  NIMBUS_TOKEN_boris: ${BORIS_TOKEN:?Run make env}
+
 x-health: &health
   test: ["CMD", "python", "-c", "from urllib.request import urlopen; print(urlopen('http://localhost:8000/health', timeout=3).read().decode())"]
   interval: 5s
@@ -27,11 +34,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Run make env}
       POSTGRES_USER: nimbus_domain
-      DOMAIN_WRITE_TOKEN: ${DOMAIN_WRITE_TOKEN:?Run make env}
-      NIMBUS_TOKEN_alice: ${ALICE_TOKEN:?Run make env}
-      NIMBUS_TOKEN_anton: ${ANTON_TOKEN:?Run make env}
-      NIMBUS_TOKEN_olga: ${OLGA_TOKEN:?Run make env}
-      NIMBUS_TOKEN_boris: ${BORIS_TOKEN:?Run make env}
+      <<: *credentials
       POSTGRES_PASSWORD: ${DOMAIN_DB_PASSWORD:?Run make env}
     depends_on:
       postgres:
@@ -46,7 +49,7 @@ services:
       POSTGRES_USER: nimbus_agent
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       OLLAMA_BASE_URL: ${AGENT_OLLAMA_URL:-http://host.docker.internal:11434}
-      DOMAIN_WRITE_TOKEN: ${DOMAIN_WRITE_TOKEN:?Run make env}
+      <<: *credentials
       POSTGRES_PASSWORD: ${AGENT_DB_PASSWORD:?Run make env}
     depends_on:
       domain:

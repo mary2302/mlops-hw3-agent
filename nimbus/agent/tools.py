@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from nimbus.agent.retrieval import search_knowledge
+from nimbus.agent.llm import TRANSIENT_HTTP
 from nimbus.agent.sources import Decision, KnowledgeContext, prepare_context
 from nimbus.config import Settings
 from nimbus.domain.state import AccountData, Record, ServiceStatusData, TicketData
@@ -82,6 +83,23 @@ class ToolError(Record):
 class ToolResult:
     data: AccountView | ServiceStatusData | TicketView | TicketDraft | KnowledgeContext | ToolError
     decisions: tuple[Decision, ...] = ()
+    retryable: bool = False
+
+    def trace_summary(self) -> dict:
+        data = self.data
+        if isinstance(data, ToolError):
+            return {"status": "error", "error": data.error}
+        if isinstance(data, KnowledgeContext):
+            return {"status": "ok", **data.planning_result()}
+        if isinstance(data, ServiceStatusData):
+            return {"status": "ok", "service_status": data.status}
+        if isinstance(data, TicketView):
+            return {"status": "ok", "priority": data.priority}
+        if isinstance(data, TicketDraft):
+            return {"status": data.state, "priority": data.draft.priority}
+        if isinstance(data, AccountView) and data.plan in {"Starter", "Team", "Business"}:
+            return {"status": "ok", "plan": data.plan}
+        return {"status": "ok"}
 
     def message(self, call_id: str) -> ToolMessage:
         """Return only information needed to choose the next action."""
@@ -111,6 +129,7 @@ class ToolRegistry:
 
     schemas = (SearchQuery, AccountQuery, ServiceQuery, TicketQuery, DraftQuery)
     _by_name = {schema.model_config["title"]: schema for schema in schemas}
+    tool_names = frozenset(_by_name)
 
     def __init__(
         self, settings: Settings, client: httpx.AsyncClient, engine: AsyncEngine, token: SecretStr
@@ -154,9 +173,11 @@ class ToolRegistry:
             if schema is not SearchQuery and code in (401, 403, 404):
                 errors = {401: "unauthorized", 403: "forbidden", 404: "not_found"}
                 return ToolResult(ToolError(error=errors[code]))
-            return ToolResult(ToolError(error="unavailable"))
+            return ToolResult(ToolError(error="unavailable"), retryable=code in TRANSIENT_HTTP)
         except httpx.TimeoutException:
-            return ToolResult(ToolError(error="timeout"))
+            return ToolResult(ToolError(error="timeout"), retryable=True)
+        except httpx.TransportError:
+            return ToolResult(ToolError(error="unavailable"), retryable=True)
         except (httpx.HTTPError, SQLAlchemyError, RuntimeError):
             return ToolResult(ToolError(error="unavailable"))
         except (ValueError, KeyError, TypeError):

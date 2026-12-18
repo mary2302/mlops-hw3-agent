@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import AsyncIterator, Sequence
+from contextlib import aclosing
 from typing import Protocol
 
 import httpx
@@ -13,6 +14,7 @@ from nimbus.config import LLMSettings
 
 # The registry supplies descriptions and argument schemas, never executable tools.
 ToolSchema = type[BaseModel] | dict
+TRANSIENT_HTTP = frozenset({408, 429, 502, 503, 504})
 
 
 class AgentModel(Protocol):
@@ -25,6 +27,10 @@ class AgentModel(Protocol):
 
 class ModelError(RuntimeError):
     """Safe to report without including provider responses or request headers."""
+
+
+class TransientModelError(ModelError):
+    """The planner may retry this provider failure within the request budget."""
 
 
 class GroqModel:
@@ -74,13 +80,14 @@ class GroqModel:
         finish = None
         has_text = False
         try:
-            async for chunk in self._chat.astream(list(messages)):
-                if chunk.tool_call_chunks or chunk.invalid_tool_calls:
-                    raise ModelError("Unexpected tool call in final answer")
-                finish = chunk.response_metadata.get("finish_reason") or finish
-                if chunk.text:
-                    has_text = has_text or bool(chunk.text.strip())
-                    yield chunk.text
+            async with aclosing(self._chat.astream(list(messages))) as stream:
+                async for chunk in stream:
+                    if chunk.tool_call_chunks or chunk.invalid_tool_calls:
+                        raise ModelError("Unexpected tool call in final answer")
+                    finish = chunk.response_metadata.get("finish_reason") or finish
+                    if chunk.text:
+                        has_text = has_text or bool(chunk.text.strip())
+                        yield chunk.text
         except ModelError:
             raise
         except Exception as exc:
@@ -92,4 +99,9 @@ class GroqModel:
 def _request_error(exc: Exception) -> ModelError:
     status = getattr(exc, "status_code", None)
     suffix = f" (HTTP {status})" if isinstance(status, int) else ""
-    return ModelError(f"Model request failed{suffix}")
+    kind = (
+        TransientModelError
+        if status in TRANSIENT_HTTP or isinstance(exc.__cause__, httpx.TransportError)
+        else ModelError
+    )
+    return kind(f"Model request failed{suffix}")

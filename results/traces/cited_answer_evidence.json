@@ -1,0 +1,18 @@
+{
+  "checks": {
+    "question": "Почему не загружается файл 1300 МиБ на моём тарифе?",
+    "answer": "Для Team лимит одного файла — 1024 МиБ [upload_limits v2].",
+    "terminal": "request_completed",
+    "history_matches": true
+  },
+  "metrics": {
+    "chat": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "samples_with_text": 1,
+      "median_first_text_ms": 142.058,
+      "median_duration_ms": 145.132
+    }
+  }
+}

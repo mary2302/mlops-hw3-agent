@@ -2,8 +2,8 @@
 
 import asyncio
 from collections.abc import AsyncIterator
-from contextlib import aclosing
-from dataclasses import dataclass
+from contextlib import aclosing, nullcontext
+from dataclasses import dataclass, replace
 from operator import add
 from typing import Annotated, Literal, NotRequired, TypedDict
 
@@ -11,12 +11,28 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
-from nimbus.agent.llm import AgentModel, ModelError
+from nimbus.agent.context import Conversation
+from nimbus.agent.llm import AgentModel, ModelError, TransientModelError
 from nimbus.agent.sources import (
-    NO_EVIDENCE, CitationError, Decision, KnowledgeContext, check_rule_answer,
+    ABSTENTION, NO_EVIDENCE, CitationError, CitationStream, Decision, InvalidCitation,
+    KnowledgeContext, check_rule_answer,
 )
 from nimbus.agent.tools import TicketDraft, ToolError, ToolRegistry, ToolResult
 from nimbus.config import AgentSettings
+from nimbus.observability import Trace
+
+
+@dataclass
+class RetryBudget:
+    remaining: int
+    delay_seconds: float
+
+    async def wait(self) -> bool:
+        if not self.remaining:
+            return False
+        self.remaining -= 1
+        await asyncio.sleep(self.delay_seconds)
+        return True
 
 
 @dataclass(frozen=True)
@@ -24,6 +40,21 @@ class AgentContext:
     model: AgentModel
     registry: ToolRegistry
     settings: AgentSettings
+    conversation: Conversation | None = None
+    retries: RetryBudget | None = None
+    live: bool = False
+    trace: Trace | None = None
+
+
+@dataclass(frozen=True)
+class ToolStarted:
+    name: str
+    call_id: str
+
+
+@dataclass(frozen=True)
+class TextDelta:
+    text: str
 
 
 @dataclass(frozen=True)
@@ -62,9 +93,13 @@ class AgentState(TypedDict):
     outcome: NotRequired[AgentResult]
 
 
-def messages(state: AgentState, settings: AgentSettings, *, final: bool) -> list[BaseMessage]:
+async def messages(state: AgentState, ctx: AgentContext, *, final: bool) -> list[BaseMessage]:
+    settings = ctx.settings
     prompt = settings.answer_prompt if final else settings.planning_prompt
-    chat = [SystemMessage(content=prompt), HumanMessage(content=state["question"])]
+    chat: list[BaseMessage] = [SystemMessage(content=prompt)]
+    if ctx.conversation:
+        chat.extend(await ctx.conversation.prefix(state["question"], settings, final=final))
+    chat.append(HumanMessage(content=state["question"]))
     for step in state["history"]:
         call_id = step.call["id"]
         result = step.result.final_message(call_id) if final else step.result.message(call_id)
@@ -77,9 +112,18 @@ async def plan(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
     history = state["history"]
     if len(history) >= ctx.settings.max_steps:
         return {"outcome": AgentResult("step_limit", "Исчерпан лимит шагов агента.")}
-    reply = await ctx.model.decide(
-        messages(state, ctx.settings, final=False), ctx.registry.schemas
-    )
+    chat = await messages(state, ctx, final=False)
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            span = ctx.trace.span("llm_call", phase="plan", attempt=attempt) if ctx.trace else nullcontext()
+            with span:
+                reply = await ctx.model.decide(chat, ctx.registry.schemas)
+            break
+        except TransientModelError:
+            if ctx.retries is None or not await ctx.retries.wait():
+                raise
     if reply.invalid_tool_calls or len(reply.tool_calls) > 1:
         raise ModelError("Invalid tool decision")
     if not reply.tool_calls:
@@ -102,7 +146,26 @@ async def execute(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
     request = state["pending"]
     assert request is not None
     call = request.tool_calls[0]
-    result = await runtime.context.registry.execute(call["name"], call["args"])
+    ctx = runtime.context
+    tool = call["name"] if call["name"] in ToolRegistry.tool_names else "unknown_tool"
+    step = len(state["history"]) + 1
+    if ctx.live:
+        runtime.stream_writer(ToolStarted(call["name"], call["id"]))
+    attempt = 0
+    while True:
+        attempt += 1
+        span = ctx.trace.span("tool_call", tool=tool, step=step, attempt=attempt) if ctx.trace else nullcontext()
+        with span:
+            result = await ctx.registry.execute(call["name"], call["args"])
+        if ctx.trace:
+            ctx.trace.event("tool_result", tool=tool, step=step, attempt=attempt,
+                            result=result.trace_summary())
+            if isinstance(result.data, KnowledgeContext):
+                ctx.trace.event("knowledge_retrieval", step=step, sources=[
+                    decision.model_dump() for decision in result.decisions
+                ])
+        if not result.retryable or ctx.retries is None or not await ctx.retries.wait():
+            break
     update = {"history": [Exchange(request, result)], "pending": None}
     if isinstance(result.data, ToolError):
         error = result.data.error
@@ -131,23 +194,43 @@ async def answer(state: AgentState, runtime: Runtime[AgentContext]) -> dict:
     if searches and not documents:
         return {"outcome": AgentResult("insufficient_evidence", NO_EVIDENCE)}
 
-    # Keep a draft private until the entire citation check succeeds.
-    chat = messages(state, ctx.settings, final=True)
-    draft = "".join([part async for part in ctx.model.stream_answer(chat)]).strip()
+    context = KnowledgeContext(untrusted_documents=documents)
+    guard = CitationStream(context) if ctx.live else None
+    chat = await messages(state, ctx, final=True)
+    chunks = []
+    span = ctx.trace.span("llm_call", phase="answer", attempt=1) if ctx.trace else nullcontext()
+    try:
+        with span:
+            async with aclosing(ctx.model.stream_answer(chat)) as answer_stream:
+                async for part in answer_stream:
+                    chunks.append(part)
+                    if guard and (delta := guard.feed(part)):
+                        runtime.stream_writer(TextDelta(delta))
+    except InvalidCitation as exc:
+        return invalid_citations(exc.reason)
+    draft = "".join(chunks).strip()
     if not draft:
         raise ModelError("Empty answer")
-    if draft == "НЕТ_ДАННЫХ":
+    if draft == ABSTENTION:
         return {"outcome": AgentResult("insufficient_evidence", NO_EVIDENCE)}
     if searches or "[" in draft or "]" in draft:
-        checked = check_rule_answer(KnowledgeContext(untrusted_documents=documents), draft)
+        checked = check_rule_answer(context, draft)
         if checked.status == "invalid_citations":
-            return {"outcome": AgentResult(
-                "invalid_citations", "Не удалось проверить ссылки в ответе. Попробуйте уточнить вопрос.",
-                citation_error=checked.citation_error,
-            )}
+            return invalid_citations(checked.citation_error)
         if checked.status == "insufficient_evidence":
             return {"outcome": AgentResult(checked.status, checked.text)}
+        if ctx.trace:
+            ctx.trace.event("citations_validated", citations=sorted({
+                source.citation for source in documents if source.citation in draft
+            }))
     return {"outcome": AgentResult("completed", draft)}
+
+
+def invalid_citations(reason: CitationError | None) -> dict:
+    return {"outcome": AgentResult(
+        "invalid_citations", "Не удалось проверить ссылки в ответе. Попробуйте уточнить вопрос.",
+        citation_error=reason,
+    )}
 
 
 def route(state: AgentState) -> str:
@@ -174,14 +257,17 @@ GRAPH = build_graph()
 
 
 async def stream_agent(
-    question: str, context: AgentContext
-) -> AsyncIterator[ToolEvent | AgentResult]:
+    question: str, context: AgentContext, *, live: bool = False,
+) -> AsyncIterator[ToolStarted | ToolEvent | TextDelta | AgentResult]:
     """Expose only safe tool summaries and one terminal result to the caller."""
     if not question.strip():
         raise ValueError("Empty question")
+    context = replace(context, live=live, retries=RetryBudget(
+        context.settings.max_retries, context.settings.retry_delay_seconds,
+    ))
     updates = GRAPH.astream(
         {"question": question.strip(), "history": []},
-        context=context, stream_mode="updates", version="v2",
+        context=context, stream_mode=["custom", "updates"] if live else "updates", version="v2",
         config={"recursion_limit": 2 * context.settings.max_steps + 4},
     )
     deadline = asyncio.get_running_loop().time() + context.settings.timeout_seconds
@@ -192,6 +278,9 @@ async def stream_agent(
                     part = await anext(updates, None)
                 if part is None:
                     break
+                if part["type"] == "custom":
+                    yield part["data"]
+                    continue
                 for change in part["data"].values():
                     for step in change.get("history", []):
                         call_id = step.call["id"]

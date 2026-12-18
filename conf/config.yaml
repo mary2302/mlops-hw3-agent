@@ -2,6 +2,8 @@ defaults:
   - embeddings: bge_m3
   - llm: groq
   - agent: baseline
+  - prompts@agent: support_v1
+  - memory: dense
   - retrieval: dense
   - _self_
 

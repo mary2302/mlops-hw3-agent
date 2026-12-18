@@ -18,6 +18,7 @@ from pydantic import AnyHttpUrl, SecretStr
 
 from nimbus.agent.tools import TicketDraft, ToolError, ToolRegistry
 from nimbus.config import load_settings
+from nimbus.observability import metrics, records
 
 pytestmark = pytest.mark.skipif(os.getenv("TEST_API") != "1", reason="requires Docker")
 TOKENS = {user: secrets.token_hex(32) for user in ("alice", "anton", "olga", "boris")}
@@ -421,3 +422,251 @@ def test_knowledge_snapshot():
     assert sql(active) == ""
     assert search() == {}
     assert retrieve() == []
+
+
+@pytest.fixture
+def dialog(domain):
+    address = compose("port", "agent", "8000")
+    dialog_id = uuid4().hex
+    with httpx.Client(
+        base_url=f"http://{address}", trust_env=False, headers=headers("alice"),
+    ) as agent:
+        try:
+            yield agent, f"/dialogs/{dialog_id}/proposals"
+        finally:
+            sql(f"""
+                DELETE FROM domain.tickets WHERE idempotency_key IN (
+                    SELECT 'proposal:' || proposal_id FROM agent.proposals
+                    WHERE dialog_id='{dialog_id}'
+                );
+                DELETE FROM agent.proposals WHERE dialog_id='{dialog_id}';
+            """)
+
+
+def prepare(agent, path, **data):
+    result = agent.post(path, json={"draft": TICKET, **data})
+    assert result.status_code == 201
+    proposal = result.json()
+    assert agent.get(path + "/pending").json() == proposal
+    return proposal
+
+
+def test_proposal_requires_owner_dialog_hash_and_explicit_confirmation(dialog):
+    agent, path = dialog
+    count = sql("SELECT count(*) FROM domain.tickets")
+    assert agent.post(path, json={"draft": {**TICKET, "priority": "P1"}}).status_code == 422
+    assert agent.post(path, json={"draft": TICKET, "user_id": "anton"}).status_code == 422
+    proposal = prepare(agent, path)
+    assert proposal["draft"] == TICKET
+    url = f"{path}/{proposal['proposal_id']}/confirm"
+    body = {"payload_hash": proposal["payload_hash"]}
+    assert agent.post(url, json="да").status_code == 422
+    assert agent.post(url, json={**body, "draft": TICKET}).status_code == 422
+    assert agent.post(url, json={"payload_hash": "0"*64}).status_code == 409
+    assert agent.post(url, json=body, params={"user_id": "alice"}).status_code == 422
+    assert agent.post(url, json=body, headers={"Authorization": "Bearer bad"}).status_code == 401
+    for user in ("anton", "olga", "boris"):
+        assert agent.get(path + "/pending", headers=headers(user)).json() is None
+        assert agent.post(url, json=body, headers=headers(user)).status_code == 404
+    other = url.replace(path, "/dialogs/other/proposals")
+    assert agent.post(other, json=body).status_code == 404
+    assert agent.get(path + "/pending").json() == proposal
+    assert sql("SELECT count(*) FROM domain.tickets") == count
+    assert sql("SELECT has_column_privilege('nimbus_agent','agent.proposals','payload','UPDATE')") == "f"
+
+
+def test_edit_invalidates_old_proposal(dialog):
+    agent, path = dialog
+    first = prepare(agent, path)
+    old_id = first["proposal_id"]
+    changed = {**TICKET, "description": "Only report.csv is missing."}
+    assert agent.post(path, json={"draft": changed}).status_code == 409
+    second = prepare(agent, path, draft=changed, replaces=old_id)
+    assert second["proposal_id"] != old_id and second["payload_hash"] != first["payload_hash"]
+    assert agent.post(path, json={"draft": changed, "replaces": old_id}).status_code == 409
+    for proposal in (first, second):
+        url = f"{path}/{proposal['proposal_id']}/confirm"
+        assert agent.post(url, json={"payload_hash": first["payload_hash"]}).status_code == 409
+        assert not stored_ids("proposal:" + proposal["proposal_id"])
+    result = agent.post(url, json={"payload_hash": second["payload_hash"]})
+    assert result.status_code == 200
+    ticket_id = result.json()["ticket_id"]
+    assert sql(f"SELECT description FROM domain.tickets WHERE ticket_id='{ticket_id}'") == changed["description"]
+
+
+def test_concurrent_confirmations_and_new_client_key(dialog, domain):
+    agent, path = dialog
+    proposal = prepare(agent, path)
+    proposal_id = proposal["proposal_id"]
+    url = f"{path}/{proposal_id}/confirm"
+    body = {"payload_hash": proposal["payload_hash"]}
+    barrier = Barrier(4)
+
+    def submit(i):
+        barrier.wait(timeout=5)
+        return agent.post(url, json=body, headers={"Idempotency-Key": f"client-{i}"})
+
+    with ThreadPoolExecutor(4) as pool:
+        responses = list(pool.map(submit, range(4)))
+    responses.append(agent.post(url, json=body, headers={"Idempotency-Key": "another-key"}))
+    assert all(r.status_code == 200 and r.json() == responses[0].json() for r in responses)
+    ticket_id = responses[0].json()["ticket_id"]
+    assert stored_ids("proposal:" + proposal_id) == [ticket_id]
+    assert domain.get(f"/tickets/{ticket_id}", headers=headers("alice")).status_code == 200
+    assert agent.get(path + "/pending").json() is None
+    assert agent.post(url, json={"payload_hash": "0"*64}).status_code == 409
+    assert agent.post(url, json=body, headers=headers("anton")).status_code == 404
+
+
+def test_proposal_recovers_after_domain_commit(dialog):
+    agent, path = dialog
+    proposal = prepare(agent, path)
+    proposal_id = proposal["proposal_id"]
+    url = f"{path}/{proposal_id}/confirm"
+    fixture = Path(__file__).with_name("proposal_fixture.py").read_text()
+    output = compose("exec", "-T", "agent", "python", "-c", fixture, url, proposal["payload_hash"])
+    first_attempt = list(records(output.splitlines()))
+    saved = next(item for item in map(json.loads, output.splitlines()) if "trace_schema" not in item)
+    key = "proposal:" + proposal_id
+    query = f"SELECT status, ticket_id FROM agent.proposals WHERE proposal_id='{proposal_id}'"
+    assert sql(query) == "confirmed|"
+    assert stored_ids(key) == [saved["ticket_id"]]
+    retry = agent.post(url, json={"payload_hash": proposal["payload_hash"]},
+                       headers={"Idempotency-Key": "changed"})
+    assert retry.status_code == 200 and retry.json() == saved
+    assert sql(query) == "completed|" + saved["ticket_id"]
+    assert stored_ids(key) == [saved["ticket_id"]]
+    first_id, retry_id = first_attempt[0]["request_id"], retry.headers["X-Request-ID"]
+    assert first_id != retry_id
+    live_logs = compose("logs", "--no-log-prefix", "--no-color", "agent", "domain")
+    trace = first_attempt + [
+        event for event in records(live_logs.splitlines())
+        if event["request_id"] in (first_id, retry_id)
+    ]
+    trace.sort(key=lambda item: item["at"])
+    writes = [event for event in trace if event["event"] == "ticket_committed"]
+    assert [(e["request_id"], e["created"], e["ticket_id"]) for e in writes] == [
+        (first_id, True, saved["ticket_id"]), (retry_id, False, saved["ticket_id"]),
+    ]
+    terminals = [event for event in trace if event["event"] == "request_finished"]
+    assert [(e["request_id"], e["state"], e["outcome"]) for e in terminals] == [
+        (first_id, "failed", "http_502"), (retry_id, "completed", "ticket_confirmed"),
+    ]
+    assert all(e["first_text_ms"] is None for e in terminals)
+    assert all(e["proposal_id"] == proposal_id for e in trace)
+    assert_private_omissions(trace)
+    export_trace("confirmation_recovery", trace, {
+        "ticket_id": saved["ticket_id"], "rows_before_retry": 1, "rows_after_retry": 1,
+        "first_http_status": 502, "retry_http_status": retry.status_code,
+    })
+
+
+def dialog_fixture(action, dialog_id, *args):
+    fixture = Path(__file__).with_name("dialog_fixture.py").read_text()
+    compose("exec", "-T", "agent", "python", "-c", fixture, action, dialog_id, *args)
+
+
+def test_graph_prepares_and_edits_without_consent(dialog):
+    _, path = dialog
+    count = sql("SELECT count(*) FROM domain.tickets")
+    dialog_fixture("proposals", path.split("/")[2], json.dumps(TICKET))
+    assert sql("SELECT count(*) FROM domain.tickets") == count
+
+
+def test_memory_and_history_across_restart(dialog):
+    _, path = dialog
+    dialog_id = path.split("/")[2]
+    dialog_fixture("setup", dialog_id)
+    compose("restart", "agent")
+    compose("up", "-d", "--wait", "agent")
+    dialog_fixture("memory", dialog_id)
+
+
+@pytest.mark.parametrize("outcome", ["step_limit", "repeat_limit"])
+def test_agent_budget_stops_without_publishing(dialog, outcome):
+    _, path = dialog
+    dialog_fixture("budget", path.split("/")[2], outcome)
+
+
+def test_dialog_concurrency_and_interruption(dialog):
+    _, path = dialog
+    dialog_fixture("concurrency", path.split("/")[2])
+
+
+def test_sse_delivers_live_text_and_handles_tcp_disconnect(dialog):
+    _, path = dialog
+    count = sql("SELECT count(*) FROM domain.tickets")
+    fixture = Path(__file__).with_name("sse_fixture.py").read_text()
+    output = compose("exec", "-T", "agent", "python", "-c", fixture, path.split("/")[2])
+    outcomes = {event["state"] for event in records(output.splitlines())
+                if event["event"] == "request_finished"}
+    assert {"completed", "cancelled", "failed", "timed_out"} <= outcomes
+    assert sql("SELECT count(*) FROM domain.tickets") == count
+
+
+def assert_private_omissions(trace):
+    rendered = json.dumps(trace)
+    for secret in (*TOKENS.values(), ENV["DOMAIN_WRITE_TOKEN"], "PRIVATE_QUERY",
+                   "account-private-id", "source-private-id", "Private provider detail",
+                   "Private fallback wording", "Private interrupted wording",
+                   TICKET["description"]):
+        assert secret not in rendered
+
+
+def export_trace(name, trace, evidence):
+    target = os.getenv("TRACE_OUTPUT_DIR")
+    if target:
+        directory = Path(target)
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / f"{name}.jsonl").write_text(
+            "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in trace)
+        )
+        (directory / f"{name}_evidence.json").write_text(
+            json.dumps({"checks": evidence, "metrics": metrics(trace)}, ensure_ascii=False, indent=2) + "\n"
+        )
+
+
+def test_trace_answer_sources_and_no_text(dialog):
+    _, path = dialog
+    index_fixture = Path(__file__).with_name("index_fixture.py").read_text()
+    docs = (json.loads(line) for line in Path("data/knowledge.jsonl").read_text().splitlines())
+    public_rule = next(doc for doc in docs if doc["document_id"] == "upload_limits" and doc["version"] == 2)
+    subprocess.run(
+        ["docker", "compose", "exec", "-T", "agent", "python", "-c", index_fixture, "a" * 64],
+        input=json.dumps(public_rule) + "\n", text=True, env=ENV, check=True, capture_output=True,
+    )
+    output = compose("exec", "-T", "agent", "python", "-c",
+                     Path(__file__).with_name("trace_fixture.py").read_text(), path.split("/")[2])
+    trace = list(records(output.splitlines()))
+    evidence = json.loads(output.splitlines()[-1])
+    assert_private_omissions(trace)
+    ordinary = evidence["sample"]["ordinary"]
+    narrated = [event for event in trace if event["request_id"] == ordinary["request_id"]]
+    tools = [event for event in narrated if event["event"] == "tool_result"]
+    assert [(event["tool"], event["result"]) for event in tools] == [
+        ("get_account", {"status": "ok", "plan": "Team"}),
+        ("search_knowledge", {"status": "ok", "matches": 1}),
+    ]
+    assert evidence["ordinary_question"] not in json.dumps(narrated, ensure_ascii=False)
+    cited = next(event for event in narrated if event["event"] == "citations_validated")
+    assert cited["citations"] == ["[upload_limits v2]"]
+    lookup = next(event for event in narrated if event["event"] == "knowledge_retrieval")
+    assert [(entry["document_id"], entry["version"], entry["reason"])
+            for entry in lookup["sources"]] == [("upload_limits", 2, "final_only")]
+    assert "1024 МиБ [upload_limits v2]" in ordinary["answer"]
+    assert ordinary["terminal"] == "request_completed"
+    assert narrated[-1]["state"] == "completed"
+    terminal_by_id = {e["request_id"]: e for e in trace if e["event"] == "request_finished"}
+    assert len(terminal_by_id) == 3
+    assert all(len(e["config_version"]) == 64 for e in trace)
+    final = terminal_by_id[ordinary["request_id"]]
+    assert 0 <= final["first_text_ms"] <= final["duration_ms"]
+    for key, expected in (("no_text", "completed"), ("failure", "failed")):
+        end = terminal_by_id[evidence["sample"][key]["request_id"]]
+        assert end["state"] == expected and end["first_text_ms"] is None
+    numbers = metrics(trace)["chat"]
+    assert numbers["samples_with_text"] == 1 and numbers["error_rate"] == 1 / 3
+    export_trace("cited_answer", narrated, {
+        "question": evidence["ordinary_question"], "answer": ordinary["answer"],
+        "terminal": ordinary["terminal"], "history_matches": True,
+    })

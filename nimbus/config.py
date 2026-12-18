@@ -4,7 +4,7 @@ from typing import Literal
 
 from hydra import compose, initialize_config_dir
 from omegaconf import OmegaConf
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, NonNegativeInt, PositiveFloat, PositiveInt
 from sqlalchemy import URL
 
 
@@ -42,9 +42,21 @@ class AgentSettings(BaseModel):
 
     max_steps: PositiveInt
     max_identical_calls: PositiveInt
+    max_retries: NonNegativeInt
+    retry_delay_seconds: PositiveFloat
+    history_pairs: PositiveInt
+    history_chars: PositiveInt
     timeout_seconds: PositiveFloat
     planning_prompt: str
     answer_prompt: str
+
+
+class MemorySettings(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    collection: str = Field(pattern=r"^memory(?:_[a-z0-9_]+)?$")
+    top_k: PositiveInt
+    score_threshold: float = Field(ge=-1, le=1)
 
 
 class Settings(BaseModel):
@@ -53,6 +65,7 @@ class Settings(BaseModel):
     embeddings: EmbeddingSettings
     llm: LLMSettings
     agent: AgentSettings
+    memory: MemorySettings
     retrieval: RetrievalSettings
     domain_url: AnyHttpUrl
     domain_timeout_seconds: PositiveFloat

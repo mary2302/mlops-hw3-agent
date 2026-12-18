@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Annotated, Any
+from uuid import UUID, uuid4
 
 from fastapi import Depends, Header, HTTPException, Path, Request, Response
 from sqlalchemy import select
@@ -14,6 +15,7 @@ from nimbus.domain.state import AccountData, ServiceStatusData, TicketData
 from nimbus.domain.tickets import (
     InvalidPriority, InvalidService, KeyConflict, TicketCreate, TicketResult, create_ticket,
 )
+from nimbus.observability import Trace, config_version, safe_ticket_id
 from nimbus.storage.models import Account, Identity, ServiceStatus, Ticket
 
 app = create_app("domain")
@@ -103,10 +105,18 @@ async def post_ticket(
 ) -> TicketResult:
     if len(request.headers.getlist("idempotency-key")) != 1:
         raise HTTPException(422, "Expected one Idempotency-Key")
+    request_id = parse_uuid(request.headers.get("x-request-id")) or uuid4()
+    prefix, _, value = idempotency_key.partition(":")
+    trace = Trace(
+        request_id, "confirmation", config_version(request.app.state.settings),
+        service="domain", proposal_id=parse_uuid(value) if prefix == "proposal" else None,
+    )
     try:
-        ticket_id, created = await create_ticket(
-            db, user.user_id, user.account, idempotency_key, payload
-        )
+        with trace.span("ticket_write"):
+            ticket_id, created = await create_ticket(
+                db, user.user_id, user.account, idempotency_key, payload
+            )
+            await db.commit()
     except KeyConflict:
         raise HTTPException(409, "Idempotency key already used for different content") from None
     except InvalidService:
@@ -114,9 +124,17 @@ async def post_ticket(
     except InvalidPriority:
         raise HTTPException(422, "P1 requires a confirmed regional outage") from None
 
-    await db.commit()
     response.status_code = 201 if created else 200
+    trace.event("ticket_committed", ticket_id=safe_ticket_id(ticket_id),
+                created=created, http_status=response.status_code)
     return TicketResult(ticket_id=ticket_id)
+
+
+def parse_uuid(value: str | None) -> UUID | None:
+    try:
+        return UUID(value) if value else None
+    except ValueError:
+        return None
 
 
 # OpenAPI interprets separate security objects as alternatives. The write

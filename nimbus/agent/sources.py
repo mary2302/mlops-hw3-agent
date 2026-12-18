@@ -15,6 +15,7 @@ from nimbus.agent.retrieval import SearchHit, search_knowledge
 from nimbus.config import database_url, load_settings
 
 NO_EVIDENCE = "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку."
+ABSTENTION = "НЕТ_ДАННЫХ"
 
 
 class Source(BaseModel):
@@ -71,6 +72,51 @@ def prepare_context(
 
 
 CitationError = Literal["missing", "malformed", "unknown_source", "no_answer_text"]
+
+
+class InvalidCitation(Exception):
+    def __init__(self, reason: CitationError):
+        super().__init__(reason)
+        self.reason = reason
+
+
+class CitationStream:
+    """Hold each bracketed citation and the possible abstention marker."""
+
+    def __init__(self, context: KnowledgeContext):
+        self.allowed = {source.citation for source in context.untrusted_documents}
+        self.pending = ""
+        self.at_start = True
+
+    def feed(self, delta: str) -> str:
+        self.pending += delta
+        if self.at_start:
+            self.pending = self.pending.lstrip()
+            if ABSTENTION.startswith(self.pending) or self.pending.rstrip() == ABSTENTION:
+                return ""
+            self.at_start = False
+        ready = []
+        while self.pending:
+            start = self.pending.find("[")
+            prefix = self.pending if start == -1 else self.pending[:start]
+            if "]" in prefix:
+                raise InvalidCitation("malformed")
+            ready.append(prefix)
+            if start == -1:
+                self.pending = ""
+                break
+            self.pending = self.pending[start:]
+            end = self.pending.find("]")
+            candidate = self.pending if end == -1 else self.pending[:end + 1]
+            if "[" in candidate[1:] or "\r" in candidate or "\n" in candidate:
+                raise InvalidCitation("malformed")
+            if end == -1:
+                break
+            if candidate not in self.allowed:
+                raise InvalidCitation("unknown_source")
+            ready.append(candidate)
+            self.pending = self.pending[end + 1:]
+        return "".join(ready)
 
 
 class CheckedAnswer(BaseModel):
