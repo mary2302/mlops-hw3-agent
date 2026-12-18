@@ -14,6 +14,7 @@ import httpx
 
 from evaluation.runner import Stack, manifest, save
 from nimbus.agent.cli import read_events
+from nimbus.config import VARIANT_OVERRIDES
 from nimbus.observability import metrics, milliseconds, records
 
 
@@ -101,11 +102,12 @@ async def experiment(address, token, directory, timeout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--variant", choices=tuple(VARIANT_OVERRIDES), default="candidate")
     args = parser.parse_args()
     directory = args.directory
     if directory.exists():
         raise SystemExit("Use a new directory to preserve previous measurements")
-    os.environ["NIMBUS_AGENT_VARIANT"] = "candidate"
+    os.environ["NIMBUS_AGENT_VARIANT"] = args.variant
     info = manifest([], "load")
     info["sha256"]["tools/load.py"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     info.update(started_at=datetime.now(timezone.utc).isoformat(), warmup=WARMUP,

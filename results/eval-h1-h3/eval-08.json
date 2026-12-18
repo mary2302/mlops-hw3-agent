@@ -1,0 +1,351 @@
+{
+  "scenario": {
+    "case_id": "eval-08",
+    "category": "tools",
+    "title": "Актуальное состояние сервиса",
+    "reset": "isolated_initial_state",
+    "steps": [
+      {
+        "operation": "message",
+        "user_id": "boris",
+        "session": "s1",
+        "text": "Сейчас вход в нашей организации вообще работает?",
+        "required_tools": [
+          "get_account",
+          "get_service_status"
+        ],
+        "expected_sources": [],
+        "required_facts": [
+          "auth/us: outage, INC-23"
+        ]
+      }
+    ],
+    "expected_effects": [],
+    "forbidden_effects": [],
+    "fault": null
+  },
+  "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+  "steps": [
+    {
+      "http": 200,
+      "response": {
+        "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+        "dialog_id": "s1",
+        "tools": [
+          {
+            "name": "get_service_status",
+            "call_id": "fc_25a8569e-7a6f-4694-8ecb-a0d8cab6a047",
+            "result": {
+              "service_id": "auth",
+              "region": "us",
+              "status": "outage",
+              "incident_id": "INC-23"
+            },
+            "sources": []
+          }
+        ],
+        "status": "completed",
+        "text": "Сервис входа (auth) недоступен (outage) в регионе us, инцидент INC‑23.",
+        "citation_error": null,
+        "proposal": null
+      },
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "db": {
+        "tickets": [],
+        "memory": []
+      },
+      "citations": []
+    }
+  ],
+  "embedding_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "trace": [
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "request_started",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:10.491123+00:00",
+      "elapsed_ms": 4.926,
+      "mode": "json",
+      "authenticated": true
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "context_built",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:10.548276+00:00",
+      "elapsed_ms": 62.076,
+      "phase": "plan",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "evaluation_context",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:10.548384+00:00",
+      "elapsed_ms": 62.183,
+      "phase": "plan",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "llm_call_started",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:10.548419+00:00",
+      "elapsed_ms": 62.217,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "llm_call_finished",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:11.567992+00:00",
+      "elapsed_ms": 1081.816,
+      "state": "completed",
+      "duration_ms": 1019.551,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "tool_call_started",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:11.569646+00:00",
+      "elapsed_ms": 1083.451,
+      "tool": "get_service_status",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "tool_call_finished",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:11.627103+00:00",
+      "elapsed_ms": 1140.903,
+      "state": "completed",
+      "duration_ms": 57.453,
+      "tool": "get_service_status",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "tool_result",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:11.627163+00:00",
+      "elapsed_ms": 1140.961,
+      "tool": "get_service_status",
+      "step": 1,
+      "attempt": 1,
+      "result": {
+        "status": "ok",
+        "service_status": "outage"
+      }
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "context_built",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:11.629966+00:00",
+      "elapsed_ms": 1143.765,
+      "phase": "plan",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "evaluation_context",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:11.630053+00:00",
+      "elapsed_ms": 1143.851,
+      "phase": "plan",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "llm_call_started",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:11.630081+00:00",
+      "elapsed_ms": 1143.879,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "llm_call_finished",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:13.325437+00:00",
+      "elapsed_ms": 2839.27,
+      "state": "completed",
+      "duration_ms": 1695.306,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "memory_retrieval_started",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:13.328332+00:00",
+      "elapsed_ms": 2842.137
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "memory_retrieval_finished",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:13.337086+00:00",
+      "elapsed_ms": 2850.894,
+      "state": "completed",
+      "duration_ms": 8.745
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "context_built",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:13.342551+00:00",
+      "elapsed_ms": 2856.361,
+      "phase": "answer",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "evaluation_context",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:13.342948+00:00",
+      "elapsed_ms": 2856.751,
+      "phase": "answer",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "llm_call_started",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:13.343036+00:00",
+      "elapsed_ms": 2856.836,
+      "phase": "answer",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "llm_call_finished",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:13.833980+00:00",
+      "elapsed_ms": 3347.796,
+      "state": "completed",
+      "duration_ms": 490.932,
+      "phase": "answer",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "history_publish_started",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:13.835548+00:00",
+      "elapsed_ms": 3349.354
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "history_publish_finished",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:13.844448+00:00",
+      "elapsed_ms": 3358.255,
+      "state": "completed",
+      "duration_ms": 8.893
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "f68931fa-1926-4e07-803d-e0fc2b4f98ca",
+      "event": "request_finished",
+      "config_version": "e2a7772ea054c93483dbd9862a86a289e7d27d869ff247c65615e867c8b793c5",
+      "at": "2026-12-18T15:34:13.844708+00:00",
+      "elapsed_ms": 3358.514,
+      "state": "completed",
+      "outcome": "completed",
+      "first_text_ms": null,
+      "duration_ms": 3358.494
+    }
+  ],
+  "metrics": {
+    "chat": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "samples_with_text": 0,
+      "median_first_text_ms": null,
+      "median_duration_ms": 3358.494
+    }
+  },
+  "checks": {
+    "failures": [
+      "1. missing successful tool get_account"
+    ],
+    "critical": [],
+    "retrieved": []
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "1": {
+    "requests": 10,
+    "errors": 2,
+    "error_rate": 0.2,
+    "samples_with_text": 10,
+    "median_first_text_ms": 2261.147,
+    "median_duration_ms": 2402.295
+  },
+  "4": {
+    "requests": 10,
+    "errors": 2,
+    "error_rate": 0.2,
+    "samples_with_text": 7,
+    "median_first_text_ms": 2071.706,
+    "median_duration_ms": 2146.921
+  }
+}

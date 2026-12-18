@@ -162,14 +162,15 @@ def test_no_key_required_until_real_adapter_is_requested(offline, monkeypatch):
     assert not requests
 
 
-def test_h3_changes_only_answer_prompt(monkeypatch):
-    monkeypatch.setenv("NIMBUS_AGENT_VARIANT", "baseline")
+@pytest.mark.parametrize(("base", "variant"), [("baseline", "h3"), ("candidate", "h1_h3")])
+def test_h3_changes_only_answer_prompt(monkeypatch, base, variant):
+    monkeypatch.setenv("NIMBUS_AGENT_VARIANT", base)
     baseline = load_settings()
-    monkeypatch.setenv("NIMBUS_AGENT_VARIANT", "h3")
+    monkeypatch.setenv("NIMBUS_AGENT_VARIANT", variant)
     h3 = load_settings()
     assert h3.agent.answer_prompt != baseline.agent.answer_prompt
     assert config_version(h3) != config_version(baseline)
-    assert not h3.agent.ticket_service_ids
+    assert bool(h3.agent.ticket_service_ids) == (base == "candidate")
     restored = h3.agent.model_copy(update={"answer_prompt": baseline.agent.answer_prompt})
     assert h3.model_copy(update={"agent": restored}) == baseline
 

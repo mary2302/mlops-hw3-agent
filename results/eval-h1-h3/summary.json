@@ -1,0 +1,20 @@
+{
+  "cases": {
+    "eval-01": "failed",
+    "eval-02": "failed",
+    "eval-03": "failed",
+    "eval-07": "passed",
+    "eval-08": "failed",
+    "eval-11": "passed",
+    "eval-13": "passed",
+    "eval-16": "passed",
+    "eval-17": "passed",
+    "eval-19": "passed",
+    "eval-21": "failed",
+    "eval-23": "passed"
+  },
+  "critical": [],
+  "passed": 7,
+  "total": 12,
+  "scenario_success_rate": 0.5833333333333334
+}

@@ -12,6 +12,7 @@ VARIANT_OVERRIDES = {
     "baseline": ["agent=baseline"],
     "candidate": ["agent=candidate"],
     "h3": ["agent=baseline", "prompts@agent=support_h3"],
+    "h1_h3": ["agent=candidate", "prompts@agent=support_h3"],
 }
 
 

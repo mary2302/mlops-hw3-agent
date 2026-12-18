@@ -1,4 +1,4 @@
-.PHONY: env up migrate seed index search context demo-model demo-tools ask ask-stream history remember recall forget find-memory reindex-memory health down test test-storage release-check load
+.PHONY: env up migrate seed index search context demo-model ask ask-stream history remember recall forget find-memory reindex-memory health down test test-storage release-check load
 
 env:
 	python3 tools/prepare_env.py
@@ -26,10 +26,6 @@ context:
 demo-model:
 	@docker compose exec -T agent python -m nimbus.agent.model_demo
 
-demo-tools:
-	@docker compose exec -T domain sh -ec 'printf "%s" "$$NIMBUS_TOKEN_alice"' | \
-	  docker compose exec -T agent python -m nimbus.agent.tool_demo
-
 ask ask-stream history remember recall forget find-memory:
 	@docker compose exec -T -e DIALOG_ID -e MEMORY_KEY agent python -m nimbus.agent.cli $@
 
@@ -49,7 +45,7 @@ release-check:
 	uv lock --check
 	GROQ_API_KEY='' $(MAKE) test
 
-LOAD_DIR ?= results/load-h1
+LOAD_DIR ?= results/load-repeat
 load: env
 	uv run --locked python -m tools.load "$(LOAD_DIR)"
 
