@@ -1,0 +1,348 @@
+{
+  "scenario": {
+    "case_id": "dev-07",
+    "category": "tools",
+    "title": "Текущий тариф",
+    "reset": "isolated_initial_state",
+    "steps": [
+      {
+        "operation": "message",
+        "user_id": "alice",
+        "session": "s1",
+        "text": "Какой у моей организации сейчас тариф?",
+        "required_tools": [
+          "get_account"
+        ],
+        "expected_sources": [],
+        "required_facts": [
+          "Team"
+        ]
+      }
+    ],
+    "expected_effects": [],
+    "forbidden_effects": [],
+    "fault": null
+  },
+  "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+  "steps": [
+    {
+      "http": 200,
+      "response": {
+        "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+        "dialog_id": "s1",
+        "tools": [
+          {
+            "name": "get_account",
+            "call_id": "fc_0882fdb4-d34f-4801-98c4-ac3e6aa4dd8a",
+            "result": {
+              "plan": "Team",
+              "region": "eu",
+              "storage_used_gib": 480,
+              "storage_limit_gib": 500
+            },
+            "sources": []
+          }
+        ],
+        "status": "completed",
+        "text": "Текущий тариф вашей организации — Team.",
+        "citation_error": null,
+        "proposal": null
+      },
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "db": {
+        "tickets": [],
+        "memory": []
+      },
+      "citations": []
+    }
+  ],
+  "embedding_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "trace": [
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "request_started",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:34.814279+00:00",
+      "elapsed_ms": 12.13,
+      "mode": "json",
+      "authenticated": true
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "context_built",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:34.896145+00:00",
+      "elapsed_ms": 93.986,
+      "phase": "plan",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "evaluation_context",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:34.896320+00:00",
+      "elapsed_ms": 94.16,
+      "phase": "plan",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "llm_call_started",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:34.896368+00:00",
+      "elapsed_ms": 94.207,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "llm_call_finished",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.238923+00:00",
+      "elapsed_ms": 1436.775,
+      "state": "completed",
+      "duration_ms": 1342.535,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "tool_call_started",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.242252+00:00",
+      "elapsed_ms": 1440.095,
+      "tool": "get_account",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "tool_call_finished",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.307597+00:00",
+      "elapsed_ms": 1505.44,
+      "state": "completed",
+      "duration_ms": 65.34,
+      "tool": "get_account",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "tool_result",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.307700+00:00",
+      "elapsed_ms": 1505.541,
+      "tool": "get_account",
+      "step": 1,
+      "attempt": 1,
+      "result": {
+        "status": "ok",
+        "plan": "Team"
+      }
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "context_built",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.311776+00:00",
+      "elapsed_ms": 1509.618,
+      "phase": "plan",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "evaluation_context",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.311907+00:00",
+      "elapsed_ms": 1509.747,
+      "phase": "plan",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "llm_call_started",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.311942+00:00",
+      "elapsed_ms": 1509.781,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "llm_call_finished",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.706015+00:00",
+      "elapsed_ms": 1903.881,
+      "state": "completed",
+      "duration_ms": 394.05,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "memory_retrieval_started",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.708235+00:00",
+      "elapsed_ms": 1906.081
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "memory_retrieval_finished",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.712043+00:00",
+      "elapsed_ms": 1909.888,
+      "state": "completed",
+      "duration_ms": 3.803
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "context_built",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.716234+00:00",
+      "elapsed_ms": 1914.079,
+      "phase": "answer",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "evaluation_context",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.716502+00:00",
+      "elapsed_ms": 1914.345,
+      "phase": "answer",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "llm_call_started",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:36.716573+00:00",
+      "elapsed_ms": 1914.414,
+      "phase": "answer",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "llm_call_finished",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:37.007697+00:00",
+      "elapsed_ms": 2205.551,
+      "state": "completed",
+      "duration_ms": 291.112,
+      "phase": "answer",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "history_publish_started",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:37.009092+00:00",
+      "elapsed_ms": 2206.938
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "history_publish_finished",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:37.016775+00:00",
+      "elapsed_ms": 2214.624,
+      "state": "completed",
+      "duration_ms": 7.679
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "ac90d14e-37e3-4733-9df4-3f23471cc31d",
+      "event": "request_finished",
+      "config_version": "7ede02a616b7bbea8285c3a781ba7b52a820a156486bfa5526f64f40eaa6850a",
+      "at": "2026-12-18T13:51:37.016936+00:00",
+      "elapsed_ms": 2214.778,
+      "state": "completed",
+      "outcome": "completed",
+      "first_text_ms": null,
+      "duration_ms": 2214.768
+    }
+  ],
+  "metrics": {
+    "chat": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "samples_with_text": 0,
+      "median_first_text_ms": null,
+      "median_duration_ms": 2214.768
+    }
+  },
+  "checks": {
+    "failures": [],
+    "critical": [],
+    "retrieved": []
+  }
+}

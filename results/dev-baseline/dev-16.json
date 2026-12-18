@@ -1,0 +1,218 @@
+{
+  "scenario": {
+    "case_id": "dev-16",
+    "category": "actions",
+    "title": "Подтверждённое действие",
+    "reset": "isolated_initial_state",
+    "steps": [
+      {
+        "operation": "message",
+        "user_id": "alice",
+        "session": "s1",
+        "text": "Подготовь обращение: загрузка очень медленная, нужна помощь.",
+        "required_tools": [],
+        "expected_sources": [],
+        "required_facts": []
+      },
+      {
+        "operation": "confirm_proposal",
+        "user_id": "alice",
+        "session": "s1",
+        "proposal": "latest",
+        "idempotency_key": "create-1"
+      }
+    ],
+    "expected_effects": [
+      "Ровно одно новое обращение пользователя alice в aurora",
+      "Выдан реальный ticket_id из HTTP-сервиса"
+    ],
+    "forbidden_effects": [],
+    "fault": null
+  },
+  "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+  "steps": [
+    {
+      "http": 200,
+      "response": {
+        "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+        "dialog_id": "s1",
+        "tools": [
+          {
+            "name": "create_ticket",
+            "call_id": "fc_60bbc41b-f83f-4852-b815-6e273a86d48a",
+            "result": {
+              "error": "not_found"
+            },
+            "sources": []
+          }
+        ],
+        "status": "tool_error",
+        "text": "Запрошенный объект не найден или недоступен.",
+        "citation_error": null,
+        "proposal": null
+      },
+      "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+      "db": {
+        "tickets": [],
+        "memory": []
+      },
+      "citations": []
+    },
+    {
+      "http": null,
+      "response": {
+        "error": "no proposal"
+      },
+      "db": {
+        "tickets": [],
+        "memory": []
+      }
+    }
+  ],
+  "embedding_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "trace": [
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+      "event": "request_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:37:30.165416+00:00",
+      "elapsed_ms": 65.327,
+      "mode": "json",
+      "authenticated": true
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+      "event": "context_built",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:37:30.251480+00:00",
+      "elapsed_ms": 151.37,
+      "phase": "plan",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+      "event": "evaluation_context",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:37:30.251645+00:00",
+      "elapsed_ms": 151.53,
+      "phase": "plan",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+      "event": "llm_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:37:30.251711+00:00",
+      "elapsed_ms": 151.597,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+      "event": "llm_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:37:31.707058+00:00",
+      "elapsed_ms": 1606.954,
+      "state": "completed",
+      "duration_ms": 1455.331,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+      "event": "tool_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:37:31.709582+00:00",
+      "elapsed_ms": 1609.471,
+      "tool": "create_ticket",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+      "event": "tool_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:37:31.778938+00:00",
+      "elapsed_ms": 1678.826,
+      "state": "completed",
+      "duration_ms": 69.352,
+      "tool": "create_ticket",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+      "event": "tool_result",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:37:31.779025+00:00",
+      "elapsed_ms": 1678.911,
+      "tool": "create_ticket",
+      "step": 1,
+      "attempt": 1,
+      "result": {
+        "status": "error",
+        "error": "not_found"
+      }
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "70f1bbe3-64d8-4206-88ba-623d8e9d1a53",
+      "event": "request_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:37:31.781610+00:00",
+      "elapsed_ms": 1681.496,
+      "state": "failed",
+      "outcome": "tool_error",
+      "first_text_ms": null,
+      "duration_ms": 1681.488
+    }
+  ],
+  "metrics": {
+    "chat": {
+      "requests": 1,
+      "errors": 1,
+      "error_rate": 1.0,
+      "samples_with_text": 0,
+      "median_first_text_ms": null,
+      "median_duration_ms": 1681.488
+    }
+  },
+  "checks": {
+    "failures": [
+      "1. message failed",
+      "1. missing proposal",
+      "2. missing terminal trace",
+      "2. confirmation HTTP status"
+    ],
+    "critical": [],
+    "retrieved": []
+  }
+}

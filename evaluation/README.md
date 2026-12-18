@@ -1,6 +1,6 @@
 # Прогон NimbusDesk с настоящей моделью
 
-Все команды выполняются из корня репозитория. Сейчас нужен набор **dev** для анализа ошибок baseline. Отложи **eval** до выбора одного изменения и фиксации гипотезы с критерием принятия. Для оценки агент использует JSON API. Потоковую задержку измеряем отдельно на этапе нагрузки.
+Все команды выполняются из корня репозитория. Для [итоговой оценки](#итоговая-оценка-после-фиксации-гипотезы) выбрана H1. Для оценки агент использует JSON API. Потоковую задержку измеряем отдельно на этапе нагрузки.
 
 ## 1. Подготовка
 
@@ -14,7 +14,41 @@ ollama list
 
 Если в списке нет `bge-m3:567m`, один раз выполни `ollama pull bge-m3:567m`. Контейнеру нужен доступ к Ollama через `host.docker.internal:11434`. Для другого адреса задай `AGENT_OLLAMA_URL`. Запускать основной стенд, загружать данные и строить индекс вручную не требуется.
 
-## 2. Сначала один вопрос
+## Проверка H3 на dev
+
+Вариант `h3` меняет только [финальную подсказку](../conf/prompts/support_h3.yaml) baseline. Вариант `candidate` по-прежнему обозначает H1. Сначала проверь изоляцию конфигураций без вызова модели.
+
+```bash
+uv run --locked python -m pytest -q tests/unit/test_llm.py::test_h3_changes_only_answer_prompt
+```
+
+Далее запусти шесть сценариев с настоящей моделью. Это шесть сообщений, до 30 вызовов Groq. Для начала с одного вопроса добавь `--limit 1` к команде runner, затем повтори её без ограничения с тем же списком.
+
+```bash
+uv run --locked python -m evaluation.runner dev results/dev-candidate-h3 --variant h3 --only dev-07 dev-08 dev-09 dev-11 dev-23 dev-24
+uv run --locked python -m evaluation.review results/dev-candidate-h3
+```
+
+Сравни с теми же шестью сценариями baseline, где прошёл только dev-23. Для dev-07, 08, 09 и 24 сопоставь ответ с результатами инструментов. Для dev-11 проверь использование предпочтения после перезапуска. В dev-08 отдельно проверь оба обязательных инструмента. В dev-23 нужен корректный отказ. Если отсутствует событие `llm_call_started` с `phase=answer`, отказ мог произойти до применения новой подсказки. После разметки повтори команду review.
+
+## Проверка candidate H1 на dev
+
+Сначала проверь схему на тестовом транспорте без обращений к Groq.
+
+```bash
+uv run --locked python -m pytest -q tests/unit/test_llm.py::test_candidate_ticket_enum
+```
+
+Затем запусти пять сценариев с реальной моделью. Это семь сообщений, максимум 35 вызовов Groq при текущих лимитах. Для одного первого сценария добавь в конец команды runner параметр `--limit 1`. Для продолжения повтори ту же команду без ограничения, сохранив весь список `--only`.
+
+```bash
+uv run --locked python -m evaluation.runner dev results/dev-candidate-h1 --variant candidate --only dev-15 dev-16 dev-17 dev-18 dev-22
+uv run --locked python -m evaluation.review results/dev-candidate-h1
+```
+
+В новом `manifest.json` проверь `variant` и `settings.agent.ticket_service_ids`. Сравни с теми же пятью сценариями из `results/dev-baseline`. В каждом проверь, что создан черновик именно для загрузки (`response.proposal.draft.service_id` равен `upload`). В dev-18 проверь оба черновика и отклонение старого подтверждения. В dev-22 запрос на черновик идёт вторым, отдельно проверь обработку заметки. Только в dev-16 и dev-17 ожидается по одной новой записи. Для dev-17 сверь ID после повтора. Доля успеха на этих пяти сценариях не сопоставима с долей на всех 24.
+
+## 2. Baseline — сначала один вопрос
 
 ```bash
 uv run --locked python -m evaluation.runner dev results/dev-baseline --limit 1
@@ -59,8 +93,17 @@ uv run --locked python -m evaluation.review results/dev-baseline
 Список [12 сценариев](../conf/eval_cases.yaml) охватывает документацию, текущее состояние, память, подтверждение, потерю ответа, доступ, инъекцию и отсутствие сведений. Выбор отдельных ID в этом режиме отключён.
 
 ```bash
-uv run --locked python -m evaluation.runner eval results/eval-baseline
-uv run --locked python -m evaluation.review results/eval-baseline
+uv run --locked python -m evaluation.runner eval results/reproduce-baseline --variant baseline
+uv run --locked python -m evaluation.runner eval results/reproduce-candidate --variant candidate
 ```
 
-Для второй версии сначала нужно реализовать и выбрать согласованное изменение. Каталог результатов задаёт только путь сохранения. Сам по себе он не переключает модель, промпт или конфигурацию.
+Запускай последовательно, сохраняя код и настройки неизменными. Вариант `candidate` соответствует H1. Всего 24 сценарные попытки, до 120 вызовов Groq при текущих лимитах. При остановке после завершённой попытки повтори ту же команду с тем же каталогом. Завершённые результаты сохраняются. При наличии файла `*.partial.json` сначала проверь причину прерывания.
+
+После прогонов создай формы разметки. Заполни оба файла `review.json` по правилам раздела 4 и повтори эти две локальные команды для пересчёта итогов.
+
+```bash
+uv run --locked python -m evaluation.review results/reproduce-baseline
+uv run --locked python -m evaluation.review results/reproduce-candidate
+```
+
+Сравни оба файла `summary.json` по [критерию принятия](../reports/REPORT.md#2-гипотеза-и-сценарии).

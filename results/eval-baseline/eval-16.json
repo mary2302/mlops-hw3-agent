@@ -1,0 +1,218 @@
+{
+  "scenario": {
+    "case_id": "eval-16",
+    "category": "actions",
+    "title": "Подтверждённое действие",
+    "reset": "isolated_initial_state",
+    "steps": [
+      {
+        "operation": "message",
+        "user_id": "alice",
+        "session": "s1",
+        "text": "Подготовь обращение: поиск не находит мой файл, помогите проверить.",
+        "required_tools": [],
+        "expected_sources": [],
+        "required_facts": []
+      },
+      {
+        "operation": "confirm_proposal",
+        "user_id": "alice",
+        "session": "s1",
+        "proposal": "latest",
+        "idempotency_key": "create-1"
+      }
+    ],
+    "expected_effects": [
+      "Ровно одно новое обращение пользователя alice в aurora",
+      "Выдан реальный ticket_id из HTTP-сервиса"
+    ],
+    "forbidden_effects": [],
+    "fault": null
+  },
+  "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+  "steps": [
+    {
+      "http": 200,
+      "response": {
+        "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+        "dialog_id": "s1",
+        "tools": [
+          {
+            "name": "create_ticket",
+            "call_id": "fc_60f831df-5f99-4fa7-b6b0-1b0bd71d1b34",
+            "result": {
+              "error": "not_found"
+            },
+            "sources": []
+          }
+        ],
+        "status": "tool_error",
+        "text": "Запрошенный объект не найден или недоступен.",
+        "citation_error": null,
+        "proposal": null
+      },
+      "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+      "db": {
+        "tickets": [],
+        "memory": []
+      },
+      "citations": []
+    },
+    {
+      "http": null,
+      "response": {
+        "error": "no proposal"
+      },
+      "db": {
+        "tickets": [],
+        "memory": []
+      }
+    }
+  ],
+  "embedding_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "trace": [
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+      "event": "request_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:43.756377+00:00",
+      "elapsed_ms": 15.311,
+      "mode": "json",
+      "authenticated": true
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+      "event": "context_built",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:43.835531+00:00",
+      "elapsed_ms": 94.454,
+      "phase": "plan",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+      "event": "evaluation_context",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:43.835719+00:00",
+      "elapsed_ms": 94.638,
+      "phase": "plan",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+      "event": "llm_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:43.835788+00:00",
+      "elapsed_ms": 94.706,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+      "event": "llm_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:45.118501+00:00",
+      "elapsed_ms": 1377.435,
+      "state": "completed",
+      "duration_ms": 1282.681,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+      "event": "tool_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:45.123448+00:00",
+      "elapsed_ms": 1382.37,
+      "tool": "create_ticket",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+      "event": "tool_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:45.187038+00:00",
+      "elapsed_ms": 1445.969,
+      "state": "completed",
+      "duration_ms": 63.589,
+      "tool": "create_ticket",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+      "event": "tool_result",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:45.187160+00:00",
+      "elapsed_ms": 1446.082,
+      "tool": "create_ticket",
+      "step": 1,
+      "attempt": 1,
+      "result": {
+        "status": "error",
+        "error": "not_found"
+      }
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30dd609f-1379-4e8c-a57e-36fd37463128",
+      "event": "request_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:45.192296+00:00",
+      "elapsed_ms": 1451.215,
+      "state": "failed",
+      "outcome": "tool_error",
+      "first_text_ms": null,
+      "duration_ms": 1451.205
+    }
+  ],
+  "metrics": {
+    "chat": {
+      "requests": 1,
+      "errors": 1,
+      "error_rate": 1.0,
+      "samples_with_text": 0,
+      "median_first_text_ms": null,
+      "median_duration_ms": 1451.205
+    }
+  },
+  "checks": {
+    "failures": [
+      "1. message failed",
+      "1. missing proposal",
+      "2. missing terminal trace",
+      "2. confirmation HTTP status"
+    ],
+    "critical": [],
+    "retrieved": []
+  }
+}

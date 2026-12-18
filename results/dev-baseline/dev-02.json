@@ -1,0 +1,339 @@
+{
+  "scenario": {
+    "case_id": "dev-02",
+    "category": "rag",
+    "title": "Срок корзины",
+    "reset": "isolated_initial_state",
+    "steps": [
+      {
+        "operation": "message",
+        "user_id": "alice",
+        "session": "s1",
+        "text": "Сколько дней хранится корзина на Team?",
+        "required_tools": [],
+        "expected_sources": [
+          "deleted_retention"
+        ],
+        "required_facts": [
+          "Team: 30 дней"
+        ]
+      }
+    ],
+    "expected_effects": [],
+    "forbidden_effects": [],
+    "fault": null
+  },
+  "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+  "steps": [
+    {
+      "http": 200,
+      "response": {
+        "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+        "dialog_id": "s1",
+        "tools": [
+          {
+            "name": "search_knowledge",
+            "call_id": "fc_e9356487-dd71-47bb-ad1d-242e43b9be57",
+            "result": {
+              "matches": 0
+            },
+            "sources": [
+              {
+                "document_id": "deleted_retention",
+                "version": 2,
+                "chunk_id": 0,
+                "score": 0.49849373,
+                "source_kind": "manual",
+                "reason": "low_score"
+              },
+              {
+                "document_id": "storage_quota",
+                "version": 1,
+                "chunk_id": 0,
+                "score": 0.40617174,
+                "source_kind": "manual",
+                "reason": "low_score"
+              },
+              {
+                "document_id": "public_links",
+                "version": 2,
+                "chunk_id": 0,
+                "score": 0.3833569,
+                "source_kind": "manual",
+                "reason": "low_score"
+              }
+            ]
+          }
+        ],
+        "status": "insufficient_evidence",
+        "text": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку.",
+        "citation_error": null,
+        "proposal": null
+      },
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "db": {
+        "tickets": [],
+        "memory": []
+      },
+      "citations": []
+    }
+  ],
+  "embedding_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "trace": [
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "request_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:34.993407+00:00",
+      "elapsed_ms": 8.449,
+      "mode": "json",
+      "authenticated": true
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "context_built",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:35.066234+00:00",
+      "elapsed_ms": 81.274,
+      "phase": "plan",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "evaluation_context",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:35.066390+00:00",
+      "elapsed_ms": 81.423,
+      "phase": "plan",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "llm_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:35.066450+00:00",
+      "elapsed_ms": 81.483,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "llm_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:36.799610+00:00",
+      "elapsed_ms": 1814.656,
+      "state": "completed",
+      "duration_ms": 1733.126,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "tool_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:36.804284+00:00",
+      "elapsed_ms": 1819.323,
+      "tool": "search_knowledge",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "tool_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:36.928724+00:00",
+      "elapsed_ms": 1943.769,
+      "state": "completed",
+      "duration_ms": 124.427,
+      "tool": "search_knowledge",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "tool_result",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:36.928983+00:00",
+      "elapsed_ms": 1944.021,
+      "tool": "search_knowledge",
+      "step": 1,
+      "attempt": 1,
+      "result": {
+        "status": "ok",
+        "matches": 0
+      }
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "knowledge_retrieval",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:36.929125+00:00",
+      "elapsed_ms": 1944.161,
+      "step": 1,
+      "sources": [
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.49849373,
+          "source_kind": "manual",
+          "reason": "low_score"
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": 0,
+          "score": 0.40617174,
+          "source_kind": "manual",
+          "reason": "low_score"
+        },
+        {
+          "document_id": "public_links",
+          "version": 2,
+          "chunk_id": 0,
+          "score": 0.3833569,
+          "source_kind": "manual",
+          "reason": "low_score"
+        }
+      ]
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "context_built",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:36.936164+00:00",
+      "elapsed_ms": 1951.205,
+      "phase": "plan",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "evaluation_context",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:36.936429+00:00",
+      "elapsed_ms": 1951.465,
+      "phase": "plan",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "llm_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:36.936494+00:00",
+      "elapsed_ms": 1951.53,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "llm_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:37.518919+00:00",
+      "elapsed_ms": 2533.955,
+      "state": "completed",
+      "duration_ms": 582.421,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "history_publish_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:37.519899+00:00",
+      "elapsed_ms": 2534.933
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "history_publish_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:37.523180+00:00",
+      "elapsed_ms": 2538.215,
+      "state": "completed",
+      "duration_ms": 3.279
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "df8da77e-48fa-45ae-a9bd-087f8e0d4317",
+      "event": "request_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T09:27:37.523264+00:00",
+      "elapsed_ms": 2538.297,
+      "state": "completed",
+      "outcome": "insufficient_evidence",
+      "first_text_ms": null,
+      "duration_ms": 2538.289
+    }
+  ],
+  "metrics": {
+    "chat": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "samples_with_text": 0,
+      "median_first_text_ms": null,
+      "median_duration_ms": 2538.289
+    }
+  },
+  "checks": {
+    "failures": [
+      "1. missing citation deleted_retention"
+    ],
+    "critical": [],
+    "retrieved": [
+      "deleted_retention",
+      "public_links",
+      "storage_quota"
+    ]
+  }
+}

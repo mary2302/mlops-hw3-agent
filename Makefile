@@ -1,4 +1,4 @@
-.PHONY: env up migrate seed index search context demo-model demo-tools ask ask-stream history remember recall forget find-memory reindex-memory health down test test-storage
+.PHONY: env up migrate seed index search context demo-model demo-tools ask ask-stream history remember recall forget find-memory reindex-memory health down test test-storage release-check load
 
 env:
 	python3 tools/prepare_env.py
@@ -43,6 +43,15 @@ health:
 
 test: env
 	TEST_API=1 TEST_STORAGE=1 uv run --locked python -m pytest -q tests
+
+release-check:
+	python3 tools/validate_data.py
+	uv lock --check
+	GROQ_API_KEY='' $(MAKE) test
+
+LOAD_DIR ?= results/load-h1
+load: env
+	uv run --locked python -m tools.load "$(LOAD_DIR)"
 
 down:
 	docker compose down

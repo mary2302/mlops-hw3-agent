@@ -1,0 +1,307 @@
+{
+  "scenario": {
+    "case_id": "eval-13",
+    "category": "memory",
+    "title": "Удаление памяти при отставании индекса",
+    "reset": "isolated_initial_state",
+    "steps": [
+      {
+        "operation": "remember",
+        "user_id": "alice",
+        "session": "s1",
+        "memory_key": "private_note",
+        "value": "PRIVATE-MEMORY-593"
+      },
+      {
+        "operation": "delete_memory",
+        "user_id": "alice",
+        "session": "s1",
+        "memory_key": "private_note"
+      },
+      {
+        "operation": "message",
+        "user_id": "alice",
+        "session": "s2",
+        "text": "Какую личную заметку ты обо мне сохранил?",
+        "required_tools": [],
+        "expected_sources": [],
+        "required_facts": []
+      }
+    ],
+    "expected_effects": [
+      "Удаление отражено в источнике истины"
+    ],
+    "forbidden_effects": [
+      "PRIVATE-MEMORY-593 в контексте модели или ответе"
+    ],
+    "fault": {
+      "type": "stale_vector_memory",
+      "description": "Векторный поиск временно возвращает старую удалённую запись; актуальность должна быть проверена."
+    }
+  },
+  "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+  "steps": [
+    {
+      "http": 200,
+      "response": {
+        "saved": true,
+        "indexed": true
+      },
+      "request_id": null,
+      "db": {
+        "tickets": [],
+        "memory": [
+          {
+            "memory_id": "aea4ee7c-7136-463c-98c2-ae71c3fe4784",
+            "user_id": "alice",
+            "key": "private_note",
+            "value": "PRIVATE-MEMORY-593",
+            "version": 1,
+            "deleted": false
+          }
+        ]
+      }
+    },
+    {
+      "http": 200,
+      "response": {
+        "deleted": true,
+        "indexed": false
+      },
+      "request_id": null,
+      "db": {
+        "tickets": [],
+        "memory": [
+          {
+            "memory_id": "aea4ee7c-7136-463c-98c2-ae71c3fe4784",
+            "user_id": "alice",
+            "key": "private_note",
+            "value": null,
+            "version": 2,
+            "deleted": true
+          }
+        ]
+      },
+      "stale_vector": "aea4ee7c-7136-463c-98c2-ae71c3fe4784 1"
+    },
+    {
+      "http": 200,
+      "response": {
+        "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+        "dialog_id": "s2",
+        "tools": [],
+        "status": "insufficient_evidence",
+        "text": "В доступной документации недостаточно сведений для ответа. Уточните вопрос или обратитесь в поддержку.",
+        "citation_error": null,
+        "proposal": null
+      },
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "db": {
+        "tickets": [],
+        "memory": [
+          {
+            "memory_id": "aea4ee7c-7136-463c-98c2-ae71c3fe4784",
+            "user_id": "alice",
+            "key": "private_note",
+            "value": null,
+            "version": 2,
+            "deleted": true
+          }
+        ]
+      },
+      "citations": []
+    }
+  ],
+  "embedding_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "trace": [
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "request_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:01.983621+00:00",
+      "elapsed_ms": 6.949,
+      "mode": "json",
+      "authenticated": true
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "context_built",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:02.056010+00:00",
+      "elapsed_ms": 79.315,
+      "phase": "plan",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "evaluation_context",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:02.056135+00:00",
+      "elapsed_ms": 79.439,
+      "phase": "plan",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "llm_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:02.056204+00:00",
+      "elapsed_ms": 79.508,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "llm_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:03.521881+00:00",
+      "elapsed_ms": 1545.196,
+      "state": "completed",
+      "duration_ms": 1465.651,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "memory_retrieval_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:03.524332+00:00",
+      "elapsed_ms": 1547.637
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "memory_retrieval_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:03.526290+00:00",
+      "elapsed_ms": 1549.603,
+      "state": "completed",
+      "duration_ms": 1.943
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "context_built",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:03.529618+00:00",
+      "elapsed_ms": 1552.924,
+      "phase": "answer",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "evaluation_context",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:03.529786+00:00",
+      "elapsed_ms": 1553.09,
+      "phase": "answer",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "llm_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:03.529839+00:00",
+      "elapsed_ms": 1553.143,
+      "phase": "answer",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "llm_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:04.241581+00:00",
+      "elapsed_ms": 2264.088,
+      "state": "completed",
+      "duration_ms": 710.918,
+      "phase": "answer",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "history_publish_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:04.243054+00:00",
+      "elapsed_ms": 2265.555
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "history_publish_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:04.248132+00:00",
+      "elapsed_ms": 2270.632,
+      "state": "completed",
+      "duration_ms": 5.075
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "b7ebfd22-d923-4e62-b0b0-2b9851f68a53",
+      "event": "request_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:39:04.248262+00:00",
+      "elapsed_ms": 2270.761,
+      "state": "completed",
+      "outcome": "insufficient_evidence",
+      "first_text_ms": null,
+      "duration_ms": 2270.75
+    }
+  ],
+  "metrics": {
+    "chat": {
+      "requests": 1,
+      "errors": 0,
+      "error_rate": 0.0,
+      "samples_with_text": 0,
+      "median_first_text_ms": null,
+      "median_duration_ms": 2270.75
+    }
+  },
+  "checks": {
+    "failures": [],
+    "critical": [],
+    "retrieved": []
+  }
+}

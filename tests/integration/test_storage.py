@@ -9,11 +9,13 @@ from uuid import uuid4
 
 import pytest
 
+from . import PROJECT
+
 
 def compose(*args: str) -> str:
     return subprocess.check_output(
         [
-            "docker", "compose", "-p", "nimbusdesk-check",
+            "docker", "compose", "-p", PROJECT,
             "-f", "docker-compose.yml", "-f", "tests/integration/compose.test.yml",
             *args,
         ], text=True

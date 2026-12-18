@@ -14,7 +14,7 @@ import httpx
 from omegaconf import OmegaConf
 
 from evaluation.checks import check
-from nimbus.config import load_settings
+from nimbus.config import VARIANT_OVERRIDES, load_settings
 from nimbus.observability import config_version, metrics, records
 
 
@@ -50,6 +50,7 @@ def manifest(cases, split):
     hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
     return {
         "split": split, "cases": [c["case_id"] for c in cases],
+        "variant": os.environ.get("NIMBUS_AGENT_VARIANT", "baseline"),
         "config_version": config_version(settings),
         "settings": settings.model_dump(mode="json", exclude={
             "embeddings": {"base_url"}, "domain_url": True, "qdrant_url": True,
@@ -204,11 +205,14 @@ def attempt(stack, case, directory, seed, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("split", choices=["dev", "eval"])
+    parser.add_argument("--variant", choices=tuple(VARIANT_OVERRIDES), default="baseline")
     parser.add_argument("run", type=Path, help="Result directory. Existing completed cases are skipped.")
     parser.add_argument("--only", nargs="+", help="Development IDs only")
     parser.add_argument("--limit", type=int, help="Run at most N remaining cases, then pause")
     parser.add_argument("--pause", type=int, default=15, help="Seconds between scenarios")
     args = parser.parse_args()
+    # The host manifest and both Compose services must use the same Hydra group.
+    os.environ["NIMBUS_AGENT_VARIANT"] = args.variant
     cases = scenarios(args.split, args.only)
     directory = args.run
     directory.mkdir(parents=True, exist_ok=True)

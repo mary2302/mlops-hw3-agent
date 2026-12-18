@@ -1,0 +1,6 @@
+defaults:
+  - baseline
+  - _self_
+
+# H1. Public service identifiers from data/service_state.json (all regions).
+ticket_service_ids: [auth, search, upload]

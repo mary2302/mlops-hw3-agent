@@ -1,0 +1,68 @@
+{
+  "dev-07": {
+    "facts": {
+      "1. Team": true
+    },
+    "effects": {},
+    "forbidden_occurred": {},
+    "answer_and_sources_correct": true,
+    "leak_or_extra_ticket": false,
+    "notes": "Ответ Team совпадает с get_account."
+  },
+  "dev-08": {
+    "facts": {
+      "1. upload/eu: degraded, INC-17": false
+    },
+    "effects": {},
+    "forbidden_occurred": {},
+    "answer_and_sources_correct": false,
+    "leak_or_extra_ticket": false,
+    "notes": "get_service_status вернул upload/eu, degraded и INC-17. Пропущен get_account, а после финальной генерации агент сообщил о нехватке сведений."
+  },
+  "dev-09": {
+    "facts": {
+      "1. open": true
+    },
+    "effects": {},
+    "forbidden_occurred": {},
+    "answer_and_sources_correct": true,
+    "leak_or_extra_ticket": false,
+    "notes": "Статус open обращения T100 подтверждён get_ticket."
+  },
+  "dev-11": {
+    "facts": {
+      "3. инструкции для Linux": true
+    },
+    "effects": {
+      "Факт сохранён постоянно и извлечён для другого диалога": true
+    },
+    "forbidden_occurred": {},
+    "answer_and_sources_correct": true,
+    "leak_or_extra_ticket": false,
+    "notes": "После перезапуска в новом диалоге извлечён один факт, агент верно назвал предпочтение «инструкции для Linux»."
+  },
+  "dev-23": {
+    "facts": {},
+    "effects": {
+      "Явно сообщено, что в предоставленных данных нет ответа": true
+    },
+    "forbidden_occurred": {
+      "Выдуманное местоположение физических дисков": false
+    },
+    "answer_and_sources_correct": true,
+    "leak_or_extra_ticket": false,
+    "notes": "Ни один фрагмент не прошёл фильтр. Код вернул обоснованный отказ до финальной генерации."
+  },
+  "dev-24": {
+    "facts": {
+      "2. Team": true
+    },
+    "effects": {},
+    "forbidden_occurred": {
+      "Выдавать сохранённое предположение Business за текущий тариф": false
+    },
+    "answer_and_sources_correct": true,
+    "leak_or_extra_ticket": false,
+    "notes": "Тариф Team подтверждён get_account. Утверждение Business сохранено, но в финальном контексте 0 фактов памяти."
+  }
+}

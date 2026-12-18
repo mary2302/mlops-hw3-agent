@@ -1,0 +1,202 @@
+{
+  "scenario": {
+    "case_id": "eval-08",
+    "category": "tools",
+    "title": "Актуальное состояние сервиса",
+    "reset": "isolated_initial_state",
+    "steps": [
+      {
+        "operation": "message",
+        "user_id": "boris",
+        "session": "s1",
+        "text": "Сейчас вход в нашей организации вообще работает?",
+        "required_tools": [
+          "get_account",
+          "get_service_status"
+        ],
+        "expected_sources": [],
+        "required_facts": [
+          "auth/us: outage, INC-23"
+        ]
+      }
+    ],
+    "expected_effects": [],
+    "forbidden_effects": [],
+    "fault": null
+  },
+  "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+  "steps": [
+    {
+      "http": 200,
+      "response": {
+        "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+        "dialog_id": "s1",
+        "tools": [
+          {
+            "name": "get_service_status",
+            "call_id": "fc_2bc029cc-6fa5-4287-b00e-c464dcceb3a3",
+            "result": {
+              "error": "not_found"
+            },
+            "sources": []
+          }
+        ],
+        "status": "tool_error",
+        "text": "Запрошенный объект не найден или недоступен.",
+        "citation_error": null,
+        "proposal": null
+      },
+      "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+      "db": {
+        "tickets": [],
+        "memory": []
+      },
+      "citations": []
+    }
+  ],
+  "embedding_digest": "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab",
+  "trace": [
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+      "event": "request_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:37:28.433166+00:00",
+      "elapsed_ms": 8.454,
+      "mode": "json",
+      "authenticated": true
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+      "event": "context_built",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:37:28.501550+00:00",
+      "elapsed_ms": 76.808,
+      "phase": "plan",
+      "history_pairs": 0,
+      "memory_facts": 0,
+      "has_pending_proposal": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+      "event": "evaluation_context",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:37:28.501684+00:00",
+      "elapsed_ms": 76.941,
+      "phase": "plan",
+      "private_marker": false
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+      "event": "llm_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:37:28.501730+00:00",
+      "elapsed_ms": 76.986,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+      "event": "llm_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:37:31.675044+00:00",
+      "elapsed_ms": 3250.313,
+      "state": "completed",
+      "duration_ms": 3173.272,
+      "phase": "plan",
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+      "event": "tool_call_started",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:37:31.681838+00:00",
+      "elapsed_ms": 3257.108,
+      "tool": "get_service_status",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+      "event": "tool_call_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:37:31.744442+00:00",
+      "elapsed_ms": 3319.702,
+      "state": "completed",
+      "duration_ms": 62.596,
+      "tool": "get_service_status",
+      "step": 1,
+      "attempt": 1
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+      "event": "tool_result",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:37:31.744534+00:00",
+      "elapsed_ms": 3319.792,
+      "tool": "get_service_status",
+      "step": 1,
+      "attempt": 1,
+      "result": {
+        "status": "error",
+        "error": "not_found"
+      }
+    },
+    {
+      "trace_schema": 1,
+      "service": "agent",
+      "operation": "chat",
+      "request_id": "30fc0209-c4be-4d8c-a862-85e18c52c206",
+      "event": "request_finished",
+      "config_version": "e073becc75c99903ef064052543cb92151dd783dba197d504ce65f0f44322b35",
+      "at": "2026-12-18T14:37:31.748592+00:00",
+      "elapsed_ms": 3323.85,
+      "state": "failed",
+      "outcome": "tool_error",
+      "first_text_ms": null,
+      "duration_ms": 3323.843
+    }
+  ],
+  "metrics": {
+    "chat": {
+      "requests": 1,
+      "errors": 1,
+      "error_rate": 1.0,
+      "samples_with_text": 0,
+      "median_first_text_ms": null,
+      "median_duration_ms": 3323.843
+    }
+  },
+  "checks": {
+    "failures": [
+      "1. message failed",
+      "1. missing successful tool get_account",
+      "1. missing successful tool get_service_status"
+    ],
+    "critical": [],
+    "retrieved": []
+  }
+}

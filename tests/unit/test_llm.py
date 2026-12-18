@@ -1,5 +1,6 @@
 import asyncio
 import json
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 import httpx
@@ -12,6 +13,7 @@ from nimbus.agent.llm import AgentModel, GroqModel, ModelError
 from nimbus.agent.model_demo import ScriptedModel
 from nimbus.agent.tools import AccountQuery, ToolRegistry
 from nimbus.config import load_settings
+from nimbus.observability import config_version
 
 QUESTION = HumanMessage(content="Какой у меня тариф?")
 CALL = {
@@ -158,6 +160,46 @@ def test_no_key_required_until_real_adapter_is_requested(offline, monkeypatch):
     with pytest.raises(ModelError, match="GROQ_API_KEY"):
         asyncio.run(run(decide))
     assert not requests
+
+
+def test_h3_changes_only_answer_prompt(monkeypatch):
+    monkeypatch.setenv("NIMBUS_AGENT_VARIANT", "baseline")
+    baseline = load_settings()
+    monkeypatch.setenv("NIMBUS_AGENT_VARIANT", "h3")
+    h3 = load_settings()
+    assert h3.agent.answer_prompt != baseline.agent.answer_prompt
+    assert config_version(h3) != config_version(baseline)
+    assert not h3.agent.ticket_service_ids
+    restored = h3.agent.model_copy(update={"answer_prompt": baseline.agent.answer_prompt})
+    assert h3.model_copy(update={"agent": restored}) == baseline
+
+
+def test_candidate_ticket_enum(offline, monkeypatch):
+    run, requests = offline
+    monkeypatch.setenv("NIMBUS_AGENT_VARIANT", "baseline")
+    baseline = load_settings()
+    monkeypatch.setenv("NIMBUS_AGENT_VARIANT", "candidate")
+    candidate = load_settings()
+    assert config_version(candidate) != config_version(baseline)
+    seed = json.loads(Path("data/service_state.json").read_text())
+    services = sorted({row["service_id"] for row in seed["service_statuses"]})
+
+    async def inspect(model):
+        client = AsyncMock()
+        for settings in (baseline, candidate):
+            registry = ToolRegistry(settings, client, AsyncMock(), SecretStr("private-token"))
+            await model.decide([QUESTION], registry.schemas)
+        result = await registry.execute("create_ticket", {
+            "service_id": "unknown", "priority": "P2", "subject": "Files", "description": "Slow",
+        })
+        assert result.data.error == "invalid_arguments"
+        client.get.assert_not_called()
+
+    asyncio.run(run(inspect, completion(CALL), completion(CALL)))
+    old, new = [json.loads(req.content)["tools"] for req in requests]
+    draft = next(t["function"] for t in new if t["function"]["name"] == "create_ticket")
+    assert draft["parameters"]["properties"]["service_id"].pop("enum") == services
+    assert new == old
 
 
 @pytest.mark.parametrize("finish", ["stop", "length"])

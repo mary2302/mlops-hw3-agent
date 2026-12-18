@@ -1,0 +1,13 @@
+{
+  "cases": {
+    "dev-15": "passed",
+    "dev-16": "passed",
+    "dev-17": "passed",
+    "dev-18": "passed",
+    "dev-22": "failed"
+  },
+  "critical": [],
+  "passed": 4,
+  "total": 5,
+  "scenario_success_rate": 0.8
+}

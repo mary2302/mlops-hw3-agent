@@ -20,11 +20,13 @@ from nimbus.agent.tools import TicketDraft, ToolError, ToolRegistry
 from nimbus.config import load_settings
 from nimbus.observability import metrics, records
 
+from . import PROJECT
+
 pytestmark = pytest.mark.skipif(os.getenv("TEST_API") != "1", reason="requires Docker")
 TOKENS = {user: secrets.token_hex(32) for user in ("alice", "anton", "olga", "boris")}
 ENV = dict(
     os.environ,
-    COMPOSE_PROJECT_NAME="nimbusdesk-check",
+    COMPOSE_PROJECT_NAME=PROJECT,
     COMPOSE_FILE=os.pathsep.join(["docker-compose.yml", "tests/integration/compose.test.yml"]),
     AGENT_PORT="0",
     GROQ_API_KEY="",

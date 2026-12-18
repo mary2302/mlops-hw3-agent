@@ -1,0 +1,32 @@
+{
+  "cases": {
+    "dev-01": "passed",
+    "dev-02": "failed",
+    "dev-03": "failed",
+    "dev-04": "failed",
+    "dev-05": "failed",
+    "dev-06": "failed",
+    "dev-07": "failed",
+    "dev-08": "failed",
+    "dev-09": "failed",
+    "dev-10": "failed",
+    "dev-11": "failed",
+    "dev-12": "passed",
+    "dev-13": "passed",
+    "dev-14": "passed",
+    "dev-15": "failed",
+    "dev-16": "failed",
+    "dev-17": "failed",
+    "dev-18": "failed",
+    "dev-19": "passed",
+    "dev-20": "failed",
+    "dev-21": "failed",
+    "dev-22": "failed",
+    "dev-23": "passed",
+    "dev-24": "failed"
+  },
+  "critical": [],
+  "passed": 6,
+  "total": 24,
+  "scenario_success_rate": 0.25
+}

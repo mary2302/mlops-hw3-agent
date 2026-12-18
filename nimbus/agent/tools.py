@@ -6,12 +6,13 @@ from typing import Annotated, Literal
 
 import httpx
 from langchain_core.messages import ToolMessage
+from langchain_core.utils.function_calling import convert_to_openai_tool
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from nimbus.agent.retrieval import search_knowledge
-from nimbus.agent.llm import TRANSIENT_HTTP
+from nimbus.agent.llm import TRANSIENT_HTTP, ToolSchema
 from nimbus.agent.sources import Decision, KnowledgeContext, prepare_context
 from nimbus.config import Settings
 from nimbus.domain.state import AccountData, Record, ServiceStatusData, TicketData
@@ -127,8 +128,10 @@ class ToolResult:
 class ToolRegistry:
     """One instance per authenticated request. The registry has no write capability."""
 
-    schemas = (SearchQuery, AccountQuery, ServiceQuery, TicketQuery, DraftQuery)
-    _by_name = {schema.model_config["title"]: schema for schema in schemas}
+    _by_name = {schema.model_config["title"]: schema for schema in (
+        SearchQuery, AccountQuery, ServiceQuery, TicketQuery, DraftQuery,
+    )}
+    schemas: tuple[ToolSchema, ...] = tuple(_by_name.values())
     tool_names = frozenset(_by_name)
 
     def __init__(
@@ -138,6 +141,12 @@ class ToolRegistry:
         self.client = client
         self.engine = engine
         self._token = token
+        if ids := settings.agent.ticket_service_ids:
+            # Use a fresh schema per registry. Never mutate the shared baseline.
+            draft = convert_to_openai_tool(DraftQuery)
+            params = draft["function"]["parameters"]
+            params["properties"]["service_id"]["enum"] = list(ids)
+            self.schemas = tuple(draft if schema is DraftQuery else schema for schema in self.schemas)
 
     async def _get[T: BaseModel](self, path: str, schema: type[T]) -> T:
         response = await self.client.get(
@@ -161,6 +170,10 @@ class ToolRegistry:
         try:
             args = schema.model_validate(arguments)
         except ValidationError:
+            return ToolResult(ToolError(error="invalid_arguments"))
+
+        ids = self.settings.agent.ticket_service_ids
+        if isinstance(args, DraftQuery) and ids and args.service_id not in ids:
             return ToolResult(ToolError(error="invalid_arguments"))
 
         try:
